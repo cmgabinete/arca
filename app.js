@@ -111,21 +111,49 @@ function mostrar() {
   if (foco) [...$("nav").querySelectorAll("button")].find(b => b.firstChild.textContent === foco)?.focus();
   $("colecoes").replaceChildren(...[...new Set([...TEMAS, ...temas.keys()])].map(t => el("option", { value: t })));
 
+  rodar(links);
   const visiveis = filtrar(links, filtro);
   const editarFoco = document.activeElement?.dataset?.editar;
-  $("lista").replaceChildren(...agrupar(visiveis).map(([t, ls]) => el("section", {}, el("h2", { textContent: t }), el("ul", {}, ...ls.map(linha)))));
+  $("lista").replaceChildren(...agrupar(visiveis).map(([t, ls]) => secao(ls.length, el("h2", { textContent: t }), el("ul", {}, ...ls.map(linha)))));
   if (editarFoco) document.querySelector(`[data-editar="${editarFoco}"]`)?.focus();
   $("vazio").hidden = visiveis.length > 0;
   $("vazio").textContent = links.length ? "Nada encontrado com esta pesquisa." : "Ainda não há links. Cola o primeiro na barra de cima, ou abre as Definições para ligar o iPhone.";
 }
 
 const LAPIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>';
-function linha(l) {
-  const nome = l.titulo || l.url.replace(/^https?:\/\/(www\.)?/, "");
+const secao = (n, ...filhos) => { const s = el("section", {}, ...filhos); s.style.setProperty("--n", n); return s; };
+function capaDe(l, texto) {
   const capa = el("span", { className: "capa" });
-  const inicial = () => capa.replaceChildren(el("span", { textContent: fonte(l.url) }));
+  const inicial = () => capa.replaceChildren(el("span", { textContent: texto }));
   capa.style.setProperty("--h", [...fonte(l.url)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7));
   if (/^https:\/\//.test(l.imagem)) capa.append(el("img", { src: l.imagem, alt: "", loading: "lazy", onerror: inicial })); else inicial();
+  return capa;
+}
+
+// Duas filas a rodar em sentidos opostos com os links mais recentes. A lista por baixo tem os mesmos links, por isso esta fica fora do teclado e do leitor de ecrã.
+function rodar(links) {
+  const roda = $("roda");
+  roda.hidden = links.length < 2 || !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta);
+  if (roda.hidden) return;
+  const base = links.slice(0, 20), chave = JSON.stringify(base.map(l => [l.url, l.titulo, l.imagem]));
+  if (roda.dataset.chave === chave) return; // igual: não recomeça a animação
+  roda.dataset.chave = chave;
+  const metade = Array.from({ length: Math.ceil(12 / base.length) }, () => base).flat();
+  roda.replaceChildren(...[metade, [...metade].reverse()].map(m => {
+    const pista = el("div", { className: "pista" }, ...[...m, ...m].map(l => {
+      const a = el("a", { className: "ficha", target: "_blank", rel: "noopener noreferrer", tabIndex: -1 }, capaDe(l, fonte(l.url)[0]?.toUpperCase() ?? ""),
+        el("span", { className: "corpo" }, el("strong", { textContent: l.titulo || fonte(l.url) }), el("span", { className: "meta", textContent: fonte(l.url) })));
+      if (/^https?:\/\//i.test(l.url)) a.href = l.url;
+      return a;
+    }));
+    pista.style.setProperty("--d", m.length * 7 + "s");
+    return pista;
+  }));
+}
+
+function linha(l) {
+  const nome = l.titulo || l.url.replace(/^https?:\/\/(www\.)?/, "");
+  const capa = capaDe(l, fonte(l.url));
   const dia = new Date(l.criado_em);
   const data = dia.toLocaleDateString("pt-PT", { day: "numeric", month: "long", ...(dia.getFullYear() !== new Date().getFullYear() && { year: "numeric" }) });
   const extra = [fonte(l.url), data, ...l.etiquetas.map(e => "#" + e)].filter(Boolean).join(" · ");
