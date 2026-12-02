@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Arca</title>
-<meta name="theme-color" content="#f4f6f5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111816" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f11" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Arca">
 <meta name="referrer" content="no-referrer">
@@ -19,6 +19,7 @@
 </head>
 <body>
 <main id="entrar" class="entrada" hidden>
+  <img class="logo" src="icon-192.png" alt="" width="72" height="72">
   <h1>Arca</h1>
   <p id="aviso-config" hidden>Falta ligar a app ao Supabase: preenche o ficheiro config.js.</p>
   <form id="f-entrar">
@@ -31,15 +32,15 @@
 
 <div id="app" hidden>
   <header>
-    <h1>Arca</h1>
-    <label class="pesquisa"><span class="oculto">Pesquisar</span><input id="q" type="search" placeholder="Pesquisar" autocomplete="off"></label>
-    <button id="b-novo" class="principal">Guardar link</button>
-    <button id="b-def" class="discreto">Definições</button>
+    <div class="marca"><img class="logo" src="icon-192.png" alt="" width="36" height="36"><h1>Arca</h1></div>
+    <label class="pesquisa"><span class="oculto">Pesquisar ou colar um link</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg><input id="q" type="search" placeholder="Pesquisa ou cola um link" autocomplete="off"></label>
+    <button id="b-novo" class="principal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Guardar link</button>
+    <button id="b-def" class="icone" aria-label="Definições" title="Definições"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h8m6 0h2M4 16h2m6 0h8"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/></svg></button>
   </header>
-  <nav id="nav" aria-label="Coleções e etiquetas"></nav>
+  <nav id="nav" aria-label="Temas, plataformas e etiquetas"></nav>
   <main>
     <p id="estado" role="status"></p>
-    <ul id="lista"></ul>
+    <div id="lista"></div>
     <p id="vazio" hidden></p>
   </main>
 </div>
@@ -49,10 +50,12 @@
     <h2 id="t-link">Guardar link</h2>
     <label>Link <input name="url" inputmode="url" autocomplete="off" required></label>
     <label>Título <input name="titulo" maxlength="300" autocomplete="off" placeholder="Em branco, é procurado na página"></label>
-    <label>Coleção <input name="colecao" maxlength="80" list="colecoes" autocomplete="off"></label>
+    <div class="par">
+    <label>Tema <input name="colecao" placeholder="Automático" maxlength="80" list="colecoes" autocomplete="off"></label>
     <datalist id="colecoes"></datalist>
     <label>Etiquetas, separadas por vírgulas <input name="etiquetas" autocomplete="off" autocapitalize="off"></label>
-    <label>Nota <textarea name="nota" rows="3" maxlength="10000"></textarea></label>
+    </div>
+    <label>Nota <textarea name="nota" rows="2" maxlength="10000"></textarea></label>
     <p class="erro" id="erro-link" role="alert"></p>
     <div class="botoes">
       <button type="button" id="b-apagar" class="perigo">Apagar</button>

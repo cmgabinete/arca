@@ -8,6 +8,8 @@ export const fonte = url => {
   try { const h = new URL(url).hostname.replace(/^(www|m|mobile)\./, ""); return REDES[h] ?? h; } catch { return ""; }
 };
 
+export const plataforma = url => { const f = fonte(url); return Object.values(REDES).includes(f) ? f : "Outros sites"; };
+
 // A lista que se vê = o que veio do servidor + o que ainda está por enviar.
 export const aplicar = (links, fila) => {
   const m = new Map(links.map(l => [l.id, l]));
@@ -20,13 +22,55 @@ export const aplicar = (links, fila) => {
 };
 
 const simples = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-// colecao: null = todas, "" = sem coleção
-export const filtrar = (links, { q = "", colecao = null, etiqueta = null }) => {
+
+// Inícios de palavra, sem acentos; "$" no fim = palavra inteira.
+// shortcut: adivinha por palavras-chave em português e inglês; um modelo de IA acertava mais, mas é pago.
+const PALAVRAS = {
+  "Carros e motos": "carro$ carros$ automove automob motor$ motores$ mota$ motas$ motociclo tesla bmw mercedes formula car$ cars$ driving standvirtual",
+  "Casa e bricolage": "bricolage bricolag diy decoracao decorar mobilia mobiliario ikea leroy jardim jardinagem horta remodel garden$ gardening woodwork furniture limpeza arrumacao",
+  "Comida": "receita cozinha culinaria bolo bolos$ sobremesa jantar$ almoco$ bacalhau frango massa$ pao$ restaurante recipe cook$ cooking baking food$ foodie airfryer vegan dessert",
+  "Compras": "comprar compras$ promocao promocoes desconto loja$ lojas$ amazon olx worten fnac aliexpress temu vinted deal$ deals$ kuantokusta",
+  "Design": "design figma tipografia typography logotipo logo$ branding photoshop illustrator ilustracao interface$ ux$ ui$",
+  "Desporto": "futebol benfica sporting$ liga$ golo football soccer basquet basket tenis$ tennis ciclismo surf nba$ uefa fifa$ desporto atletismo",
+  "Dinheiro e negócios": "dinheiro investir investimento poupanca poupar bolsa$ acoes$ credito imposto irs$ negocio empreended vendas$ marketing money$ invest finance business bitcoin crypto startup",
+  "Filmes e séries": "filme serie$ series$ netflix trailer cinema hbo disney movie film$ imdb anime episodio",
+  "Jogos": "jogo$ jogos$ gameplay gaming game$ games$ playstation xbox nintendo steam$ ps5$ minecraft fortnite gta$",
+  "Moda e beleza": "moda$ roupa vestido sapat maquilhagem makeup beleza beauty skincare cabelo fashion outfit perfume",
+  "Música": "musica cancao album$ concerto$ spotify guitarra piano$ song$ music$ lyrics playlist remix dj$ official$ soundcloud",
+  "Notícias": "noticia publico$ expresso$ observador$ jn$ cmjornal sicnoticias rtp$ news$ governo eleicoes politica guerra bbc$ cnn$",
+  "Saúde e fitness": "saude treino ginasio exercicio dieta emagrec yoga pilates corrida$ medico nutricao fitness workout gym$ health sleep$ abdominais",
+  "Tecnologia": "tecnologia android iphone ipad$ apple$ windows$ linux$ claude chatgpt openai gemini ia$ ai$ app$ apps$ software programa$ programacao codigo python javascript github computador portatil tech code$ coding robot smartphone telemovel internet gadget",
+  "Viagens": "viagem viagens viajar ferias$ hotel hoteis voo$ voos$ praia roteiro turismo airbnb booking travel trip$ trips$ flight beach passeio",
+  "Aprender": "wikipedia enciclopedia curso$ cursos$ aula$ aulas$ tutorial aprend explica historia$ ciencia livro livros$ learn lesson documentar documentary ted$",
+};
+const REGRAS = Object.entries(PALAVRAS).map(([tema, p]) => [tema, p.split(" ").map(w => new RegExp("(?<![a-z0-9])" + w.replace("$", "(?![a-z0-9])")))]);
+export const TEMAS = [...Object.keys(PALAVRAS), "Outros"];
+
+// O tema escrito à mão manda; sem ele, ganha o tema com mais palavras encontradas.
+export const tema = l => {
+  if (l.colecao) return l.colecao;
+  let site = "";
+  try { const u = new URL(l.url); site = plataforma(l.url) === "Outros sites" ? u.hostname + " " + decodeURIComponent(u.pathname) : ""; } catch { /* endereço estranho: fica só o texto */ }
+  const texto = simples([l.titulo, l.nota, ...l.etiquetas, site].join(" "));
+  let melhor = "Outros", pontos = 0;
+  for (const [nome, rs] of REGRAS) { const n = rs.filter(r => r.test(texto)).length; if (n > pontos) [melhor, pontos] = [nome, n]; }
+  return melhor;
+};
+
+// Por tema (Outros no fim), dentro do tema por plataforma; no resto mantém a ordem, do mais recente para o mais antigo.
+export const compararTemas = (a, b) => (a === "Outros") - (b === "Outros") || a.localeCompare(b, "pt");
+export const agrupar = links => [...links.reduce((m, l) => { const t = tema(l); return m.set(t, [...(m.get(t) ?? []), l]); }, new Map())]
+  .sort((a, b) => compararTemas(a[0], b[0]))
+  .map(([t, ls]) => [t, ls.sort((a, b) => (plataforma(a.url) === "Outros sites") - (plataforma(b.url) === "Outros sites") || plataforma(a.url).localeCompare(plataforma(b.url), "pt"))]);
+
+// null = sem filtro
+export const filtrar = (links, { q = "", tema: t = null, plataforma: p = null, etiqueta = null }) => {
   const palavras = simples(q).split(/\s+/).filter(Boolean);
   return links.filter(l => {
-    if (colecao !== null && l.colecao !== colecao) return false;
+    if (t !== null && tema(l) !== t) return false;
+    if (p !== null && plataforma(l.url) !== p) return false;
     if (etiqueta !== null && !l.etiquetas.includes(etiqueta)) return false;
-    const tudo = simples([l.titulo, l.url, l.nota, l.colecao, fonte(l.url), ...l.etiquetas].join(" "));
+    const tudo = simples([l.titulo, l.url, l.nota, tema(l), fonte(l.url), ...l.etiquetas].join(" "));
     return palavras.every(p => tudo.includes(p));
   });
 };

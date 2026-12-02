@@ -1,4 +1,4 @@
-import { extrairUrl, lerEtiquetas, fonte, aplicar, filtrar } from "./logica.js";
+import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar } from "./logica.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
@@ -11,7 +11,7 @@ const aqui = location.href.split(/[?#]/)[0];
 const ler = (k, v) => { try { return JSON.parse(localStorage.getItem("arca:" + k)) ?? v; } catch { return v; } };
 const gravar = (k, v) => localStorage.setItem("arca:" + k, JSON.stringify(v));
 
-let utilizador = null, filtro = { q: "", colecao: null, etiqueta: null }, aEditar = null, semPrevia = false;
+let utilizador = null, filtro = { q: "", tema: null, plataforma: null, etiqueta: null }, aEditar = null, semPrevia = false;
 const todos = () => aplicar(ler("links", []), ler("fila", []));
 
 // ---------- sincronizar ----------
@@ -87,48 +87,53 @@ async function previas() {
 function mostrar() {
   const links = todos();
   const conta = (v, n) => v.forEach(x => n.set(x, (n.get(x) ?? 0) + 1));
-  const cols = new Map(), ets = new Map();
-  links.forEach(l => { if (l.colecao) conta([l.colecao], cols); conta(l.etiquetas, ets); });
+  const temas = new Map(), plats = new Map(), ets = new Map();
+  links.forEach(l => { conta([tema(l)], temas); conta([plataforma(l.url)], plats); conta(l.etiquetas, ets); });
   const ordem = m => [...m].sort((a, b) => a[0].localeCompare(b[0], "pt"));
-  if (filtro.colecao && !cols.has(filtro.colecao)) filtro.colecao = null;
+  if (filtro.tema && !temas.has(filtro.tema)) filtro.tema = null;
+  if (filtro.plataforma && !plats.has(filtro.plataforma)) filtro.plataforma = null;
   if (filtro.etiqueta && !ets.has(filtro.etiqueta)) filtro.etiqueta = null;
 
   const item = (nome, n, novo) => {
-    const ativo = filtro.colecao === novo.colecao && filtro.etiqueta === novo.etiqueta;
+    const ativo = ["tema", "plataforma", "etiqueta"].every(k => filtro[k] === (novo[k] ?? null));
     const b = el("button", { className: "filtro" }, el("span", { textContent: nome }), el("span", { className: "n", textContent: n }));
     if (ativo) b.setAttribute("aria-current", "true");
-    b.onclick = () => { filtro = { ...filtro, ...novo }; mostrar(); };
+    b.onclick = () => { filtro = { q: filtro.q, tema: null, plataforma: null, etiqueta: null, ...novo }; mostrar(); };
     return b;
   };
+  const grupo = (nome, itens) => itens.length ? [el("h2", { className: "grupo", textContent: nome }), ...itens] : [];
   const foco = document.activeElement?.closest?.("#nav button")?.firstChild.textContent;
   $("nav").replaceChildren(
-    item("Todos", links.length, { colecao: null, etiqueta: null }),
-    ...(cols.size ? [item("Sem coleção", links.filter(l => !l.colecao).length, { colecao: "", etiqueta: null })] : []),
-    ...ordem(cols).map(([c, n]) => item(c, n, { colecao: c, etiqueta: null })),
-    ...ordem(ets).map(([e, n]) => item("#" + e, n, { colecao: null, etiqueta: e })));
-  if (foco) [...$("nav").children].find(b => b.firstChild.textContent === foco)?.focus();
-  $("colecoes").replaceChildren(...ordem(cols).map(([c]) => el("option", { value: c })));
+    item("Todos", links.length, {}),
+    ...grupo("Temas", [...temas].sort((a, b) => compararTemas(a[0], b[0])).map(([t, n]) => item(t, n, { tema: t }))),
+    ...grupo("Plataformas", ordem(plats).map(([p, n]) => item(p, n, { plataforma: p }))),
+    ...grupo("Etiquetas", ordem(ets).map(([e, n]) => item("#" + e, n, { etiqueta: e }))));
+  if (foco) [...$("nav").querySelectorAll("button")].find(b => b.firstChild.textContent === foco)?.focus();
+  $("colecoes").replaceChildren(...[...new Set([...TEMAS, ...temas.keys()])].map(t => el("option", { value: t })));
 
   const visiveis = filtrar(links, filtro);
   const editarFoco = document.activeElement?.dataset?.editar;
-  $("lista").replaceChildren(...visiveis.map(linha));
+  $("lista").replaceChildren(...agrupar(visiveis).map(([t, ls]) => el("section", {}, el("h2", { textContent: t }), el("ul", {}, ...ls.map(linha)))));
   if (editarFoco) document.querySelector(`[data-editar="${editarFoco}"]`)?.focus();
   $("vazio").hidden = visiveis.length > 0;
-  $("vazio").textContent = links.length ? "Nada encontrado com esta pesquisa." : "Ainda não há links. Cola o primeiro em “Guardar link”, ou abre as Definições para ligar o iPhone.";
+  $("vazio").textContent = links.length ? "Nada encontrado com esta pesquisa." : "Ainda não há links. Cola o primeiro na barra de cima, ou abre as Definições para ligar o iPhone.";
 }
 
+const LAPIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>';
 function linha(l) {
   const nome = l.titulo || l.url.replace(/^https?:\/\/(www\.)?/, "");
   const capa = el("span", { className: "capa" });
-  const inicial = () => capa.replaceChildren(el("span", { textContent: fonte(l.url)[0]?.toUpperCase() ?? "" }));
+  const inicial = () => capa.replaceChildren(el("span", { textContent: fonte(l.url) }));
+  capa.style.setProperty("--h", [...fonte(l.url)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7));
   if (/^https:\/\//.test(l.imagem)) capa.append(el("img", { src: l.imagem, alt: "", loading: "lazy", onerror: inicial })); else inicial();
-  const data = new Date(l.criado_em).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" });
-  const extra = [fonte(l.url), data, l.colecao, ...l.etiquetas.map(e => "#" + e)].filter(Boolean).join(" · ");
+  const dia = new Date(l.criado_em);
+  const data = dia.toLocaleDateString("pt-PT", { day: "numeric", month: "long", ...(dia.getFullYear() !== new Date().getFullYear() && { year: "numeric" }) });
+  const extra = [fonte(l.url), data, ...l.etiquetas.map(e => "#" + e)].filter(Boolean).join(" · ");
   const corpo = el("span", { className: "corpo" }, el("strong", { textContent: nome }), el("span", { className: "meta", textContent: extra }));
   if (l.nota) corpo.append(el("span", { className: "nota", textContent: l.nota }));
   const abrir = el("a", { target: "_blank", rel: "noopener noreferrer", className: "abrir" }, capa, corpo);
   if (/^https?:\/\//i.test(l.url)) abrir.href = l.url;
-  const editar = el("button", { className: "discreto", textContent: "Editar", onclick: () => abrirLink(l) });
+  const editar = el("button", { className: "icone editar", title: "Editar", innerHTML: LAPIS, onclick: () => abrirLink(l) });
   editar.dataset.editar = l.id;
   editar.setAttribute("aria-label", "Editar " + nome);
   return el("li", {}, abrir, editar);
@@ -136,7 +141,7 @@ function linha(l) {
 
 function abrirLink(l = null, inicial = {}) {
   aEditar = l;
-  const f = $("f-link").elements, d = l ?? { ...inicial, colecao: filtro.colecao ?? "", etiquetas: filtro.etiqueta ? [filtro.etiqueta] : [] };
+  const f = $("f-link").elements, d = l ?? { ...inicial, colecao: TEMAS.includes(filtro.tema) ? "" : filtro.tema ?? "", etiquetas: filtro.etiqueta ? [filtro.etiqueta] : [] };
   $("t-link").textContent = l ? "Editar link" : "Guardar link";
   f.url.value = d.url ?? ""; f.url.readOnly = !!l;
   f.titulo.value = d.titulo ?? ""; f.colecao.value = d.colecao; f.etiquetas.value = d.etiquetas.join(", "); f.nota.value = d.nota ?? "";
@@ -166,8 +171,24 @@ $("b-apagar").onclick = () => {
   juntar({ t: "del", id: aEditar.id });
   $("d-link").close();
 };
-$("b-novo").onclick = () => abrirLink();
-$("q").oninput = ev => { filtro.q = ev.target.value; mostrar(); };
+// Link colado na pesquisa: abre logo a janela de guardar ou, se já existir, mostra-o.
+function daPesquisa() {
+  const url = extrairUrl($("q").value);
+  if (!url) return false;
+  const existe = todos().some(l => l.url === url);
+  filtro = existe ? { q: url, tema: null, plataforma: null, etiqueta: null } : { ...filtro, q: "" };
+  $("q").value = filtro.q;
+  mostrar();
+  if (existe) $("estado").textContent = "Este link já está guardado."; else abrirLink(null, { url });
+  return true;
+}
+$("b-novo").onclick = () => daPesquisa() || abrirLink();
+$("q").oninput = ev => {
+  if (/^insertFrom(Paste|Drop)/.test(ev.inputType) && daPesquisa()) return;
+  filtro.q = ev.target.value;
+  mostrar();
+};
+$("q").onkeydown = ev => { if (ev.key === "Enter" && daPesquisa()) ev.preventDefault(); };
 document.querySelectorAll("[data-fechar]").forEach(b => b.onclick = () => b.closest("dialog").close());
 
 // ---------- definições ----------
