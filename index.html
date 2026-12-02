@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arca</title>
+<meta name="theme-color" content="#f4f6f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111816" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arca">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="estilo.css">
+<script defer src="config.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main id="entrar" class="entrada" hidden>
+  <h1>Arca</h1>
+  <p id="aviso-config" hidden>Falta ligar a app ao Supabase: preenche o ficheiro config.js.</p>
+  <form id="f-entrar">
+    <label>Email <input name="email" type="email" autocomplete="username" required></label>
+    <label>Palavra-passe <input name="senha" type="password" autocomplete="current-password" required></label>
+    <button class="principal">Entrar</button>
+    <p class="erro" id="erro-entrar" role="alert"></p>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header>
+    <h1>Arca</h1>
+    <label class="pesquisa"><span class="oculto">Pesquisar</span><input id="q" type="search" placeholder="Pesquisar" autocomplete="off"></label>
+    <button id="b-novo" class="principal">Guardar link</button>
+    <button id="b-def" class="discreto">Definições</button>
+  </header>
+  <nav id="nav" aria-label="Coleções e etiquetas"></nav>
+  <main>
+    <p id="estado" role="status"></p>
+    <ul id="lista"></ul>
+    <p id="vazio" hidden></p>
+  </main>
+</div>
+
+<dialog id="d-link" aria-labelledby="t-link">
+  <form id="f-link">
+    <h2 id="t-link">Guardar link</h2>
+    <label>Link <input name="url" inputmode="url" autocomplete="off" required></label>
+    <label>Título <input name="titulo" maxlength="300" autocomplete="off" placeholder="Em branco, é procurado na página"></label>
+    <label>Coleção <input name="colecao" maxlength="80" list="colecoes" autocomplete="off"></label>
+    <datalist id="colecoes"></datalist>
+    <label>Etiquetas, separadas por vírgulas <input name="etiquetas" autocomplete="off" autocapitalize="off"></label>
+    <label>Nota <textarea name="nota" rows="3" maxlength="10000"></textarea></label>
+    <p class="erro" id="erro-link" role="alert"></p>
+    <div class="botoes">
+      <button type="button" id="b-apagar" class="perigo">Apagar</button>
+      <button type="button" class="discreto" data-fechar>Cancelar</button>
+      <button class="principal">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="d-def" aria-labelledby="t-def">
+  <h2 id="t-def">Definições</h2>
+  <h3>iPhone</h3>
+  <p>Gera a chave e copia estes dados para o Atalho. Gerar outra chave desliga a anterior.</p>
+  <button id="b-chave">Gerar chave do Atalho</button>
+  <dl id="dados-atalho" hidden></dl>
+  <p class="erro" id="erro-def" role="alert"></p>
+  <h3>PC</h3>
+  <p>Arrasta este botão para a barra de favoritos do browser e usa-o na página que queres guardar.</p>
+  <p><a id="favorito" class="botao">Guardar na Arca</a></p>
+  <div class="botoes">
+    <button id="b-sair" class="perigo">Terminar sessão</button>
+    <button class="principal" data-fechar>Fechar</button>
+  </div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,242 @@
+import { extrairUrl, lerEtiquetas, fonte, aplicar, filtrar } from "./logica.js";
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
+const cfg = window.ARCA ?? {};
+const bd = cfg.url && window.supabase ? window.supabase.createClient(cfg.url, cfg.chave) : null;
+const aqui = location.href.split(/[?#]/)[0];
+
+// Relido sempre do localStorage, para dois separadores abertos não apagarem a fila um do outro.
+// shortcut: cabe em ~5 MB (uns milhares de links); passar para IndexedDB se lá chegar.
+const ler = (k, v) => { try { return JSON.parse(localStorage.getItem("arca:" + k)) ?? v; } catch { return v; } };
+const gravar = (k, v) => localStorage.setItem("arca:" + k, JSON.stringify(v));
+
+let utilizador = null, filtro = { q: "", colecao: null, etiqueta: null }, aEditar = null, semPrevia = false;
+const todos = () => aplicar(ler("links", []), ler("fila", []));
+
+// ---------- sincronizar ----------
+function juntar(op) {
+  gravar("fila", [...ler("fila", []), { ...op, n: crypto.randomUUID() }]);
+  mostrar();
+  sincronizar();
+}
+
+async function enviar(op) {
+  const t = bd.from("links");
+  const { error } = await (op.t === "ins" ? t.insert(op.dados) : op.t === "upd" ? t.update(op.dados).eq("id", op.id) : t.delete().eq("id", op.id));
+  if (error && error.code !== "23505") throw error; // 23505: esse link já estava guardado
+  if (op.t === "del") await bd.storage.from("capas").remove([`${utilizador}/${op.id}`]);
+}
+
+async function buscar() {
+  const tudo = [];
+  for (;;) {
+    const { data, error } = await bd.from("links").select("*").order("criado_em", { ascending: false }).order("id").range(tudo.length, tudo.length + 499);
+    if (error) throw error;
+    tudo.push(...data);
+    if (data.length < 500) return tudo;
+  }
+}
+
+let pedido = false, aCorrer = false;
+async function sincronizar() {
+  if (!bd || !utilizador) return;
+  pedido = true;
+  if (aCorrer) return;
+  aCorrer = true;
+  try {
+    await navigator.locks.request("arca", async () => {
+      while (pedido) {
+        pedido = false;
+        for (let f; (f = ler("fila", [])).length;) {
+          await enviar(f[0]);
+          gravar("fila", ler("fila", []).filter(o => o.n !== f[0].n));
+        }
+        gravar("links", await buscar());
+        $("estado").textContent = "";
+        mostrar();
+      }
+      previas();
+    });
+  } catch (e) {
+    const n = ler("fila", []).length;
+    const falta = n ? ` ${n === 1 ? "1 alteração" : n + " alterações"} por enviar.` : "";
+    const rede = !navigator.onLine || /fetch|network|load failed/i.test(e.message ?? "");
+    $("estado").textContent = (rede ? "Sem ligação." : "Não deu para sincronizar: " + e.message + ".") + falta;
+  } finally { aCorrer = false; }
+}
+
+let aProcurar = false;
+async function previas() {
+  if (aProcurar || semPrevia) return;
+  aProcurar = true;
+  try {
+    const vistos = new Set();
+    for (let l; (l = ler("links", []).find(l => !l.previa_em && !vistos.has(l.id)));) {
+      vistos.add(l.id);
+      const { data, error } = await bd.functions.invoke("previa", { body: { id: l.id } });
+      if (error && error.context?.status === 404 && (await error.context.json?.().catch(() => ({})))?.erro) continue; // apagado entretanto
+      if (error) { semPrevia = true; break; } // função indisponível: volta a tentar na próxima abertura
+      gravar("links", ler("links", []).map(x => x.id === l.id ? { ...x, ...data } : x));
+      mostrar();
+    }
+  } finally { aProcurar = false; }
+}
+
+// ---------- ecrã ----------
+function mostrar() {
+  const links = todos();
+  const conta = (v, n) => v.forEach(x => n.set(x, (n.get(x) ?? 0) + 1));
+  const cols = new Map(), ets = new Map();
+  links.forEach(l => { if (l.colecao) conta([l.colecao], cols); conta(l.etiquetas, ets); });
+  const ordem = m => [...m].sort((a, b) => a[0].localeCompare(b[0], "pt"));
+  if (filtro.colecao && !cols.has(filtro.colecao)) filtro.colecao = null;
+  if (filtro.etiqueta && !ets.has(filtro.etiqueta)) filtro.etiqueta = null;
+
+  const item = (nome, n, novo) => {
+    const ativo = filtro.colecao === novo.colecao && filtro.etiqueta === novo.etiqueta;
+    const b = el("button", { className: "filtro" }, el("span", { textContent: nome }), el("span", { className: "n", textContent: n }));
+    if (ativo) b.setAttribute("aria-current", "true");
+    b.onclick = () => { filtro = { ...filtro, ...novo }; mostrar(); };
+    return b;
+  };
+  const foco = document.activeElement?.closest?.("#nav button")?.firstChild.textContent;
+  $("nav").replaceChildren(
+    item("Todos", links.length, { colecao: null, etiqueta: null }),
+    ...(cols.size ? [item("Sem coleção", links.filter(l => !l.colecao).length, { colecao: "", etiqueta: null })] : []),
+    ...ordem(cols).map(([c, n]) => item(c, n, { colecao: c, etiqueta: null })),
+    ...ordem(ets).map(([e, n]) => item("#" + e, n, { colecao: null, etiqueta: e })));
+  if (foco) [...$("nav").children].find(b => b.firstChild.textContent === foco)?.focus();
+  $("colecoes").replaceChildren(...ordem(cols).map(([c]) => el("option", { value: c })));
+
+  const visiveis = filtrar(links, filtro);
+  const editarFoco = document.activeElement?.dataset?.editar;
+  $("lista").replaceChildren(...visiveis.map(linha));
+  if (editarFoco) document.querySelector(`[data-editar="${editarFoco}"]`)?.focus();
+  $("vazio").hidden = visiveis.length > 0;
+  $("vazio").textContent = links.length ? "Nada encontrado com esta pesquisa." : "Ainda não há links. Cola o primeiro em “Guardar link”, ou abre as Definições para ligar o iPhone.";
+}
+
+function linha(l) {
+  const nome = l.titulo || l.url.replace(/^https?:\/\/(www\.)?/, "");
+  const capa = el("span", { className: "capa" });
+  const inicial = () => capa.replaceChildren(el("span", { textContent: fonte(l.url)[0]?.toUpperCase() ?? "" }));
+  if (/^https:\/\//.test(l.imagem)) capa.append(el("img", { src: l.imagem, alt: "", loading: "lazy", onerror: inicial })); else inicial();
+  const data = new Date(l.criado_em).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" });
+  const extra = [fonte(l.url), data, l.colecao, ...l.etiquetas.map(e => "#" + e)].filter(Boolean).join(" · ");
+  const corpo = el("span", { className: "corpo" }, el("strong", { textContent: nome }), el("span", { className: "meta", textContent: extra }));
+  if (l.nota) corpo.append(el("span", { className: "nota", textContent: l.nota }));
+  const abrir = el("a", { target: "_blank", rel: "noopener noreferrer", className: "abrir" }, capa, corpo);
+  if (/^https?:\/\//i.test(l.url)) abrir.href = l.url;
+  const editar = el("button", { className: "discreto", textContent: "Editar", onclick: () => abrirLink(l) });
+  editar.dataset.editar = l.id;
+  editar.setAttribute("aria-label", "Editar " + nome);
+  return el("li", {}, abrir, editar);
+}
+
+function abrirLink(l = null, inicial = {}) {
+  aEditar = l;
+  const f = $("f-link").elements, d = l ?? { ...inicial, colecao: filtro.colecao ?? "", etiquetas: filtro.etiqueta ? [filtro.etiqueta] : [] };
+  $("t-link").textContent = l ? "Editar link" : "Guardar link";
+  f.url.value = d.url ?? ""; f.url.readOnly = !!l;
+  f.titulo.value = d.titulo ?? ""; f.colecao.value = d.colecao; f.etiquetas.value = d.etiquetas.join(", "); f.nota.value = d.nota ?? "";
+  $("erro-link").textContent = "";
+  $("b-apagar").hidden = !l;
+  $("d-link").showModal();
+  if (d.url && !l) $("f-link").querySelector(".principal").focus();
+}
+
+$("f-link").onsubmit = ev => {
+  ev.preventDefault();
+  const f = ev.target.elements;
+  const dados = { titulo: f.titulo.value.trim(), colecao: f.colecao.value.trim(), etiquetas: lerEtiquetas(f.etiquetas.value), nota: f.nota.value.trim() };
+  if (aEditar) juntar({ t: "upd", id: aEditar.id, dados });
+  else {
+    const url = extrairUrl(/^\S+\.\S+$/.test(f.url.value.trim()) && !/^[a-z]+:/i.test(f.url.value.trim()) ? "https://" + f.url.value.trim() : f.url.value);
+    const erro = !url ? "Isto não parece um link. Cola o endereço completo, a começar por https://" : url.length > 2000 ? "O link é demasiado comprido (máximo 2000 caracteres)." : todos().some(l => l.url === url) ? "Este link já está guardado." : "";
+    $("erro-link").textContent = erro;
+    if (erro) return f.url.focus();
+    const id = crypto.randomUUID();
+    juntar({ t: "ins", id, dados: { id, user_id: utilizador, url, imagem: "", criado_em: new Date().toISOString(), ...dados } });
+  }
+  $("d-link").close();
+};
+$("b-apagar").onclick = () => {
+  if (!confirm("Apagar este link da Arca?")) return;
+  juntar({ t: "del", id: aEditar.id });
+  $("d-link").close();
+};
+$("b-novo").onclick = () => abrirLink();
+$("q").oninput = ev => { filtro.q = ev.target.value; mostrar(); };
+document.querySelectorAll("[data-fechar]").forEach(b => b.onclick = () => b.closest("dialog").close());
+
+// ---------- definições ----------
+$("favorito").href = `javascript:void window.open(${JSON.stringify(aqui)}+'#guardar='+encodeURIComponent(location.href)+'&titulo='+encodeURIComponent(document.title),'arca','width=460,height=680')`;
+$("favorito").onclick = ev => ev.preventDefault();
+$("b-def").onclick = () => { $("erro-def").textContent = ""; $("d-def").showModal(); };
+$("b-chave").onclick = async () => {
+  const { data, error } = await bd.rpc("nova_chave");
+  $("erro-def").textContent = error ? "Não deu para gerar a chave. Confirma a ligação e tenta outra vez." : "";
+  if (error) return;
+  const dados = { URL: cfg.url + "/rest/v1/rpc/guardar_link", apikey: cfg.chave, p_chave: data };
+  $("dados-atalho").replaceChildren(...Object.entries(dados).flatMap(([k, v]) => {
+    const b = el("button", { textContent: "Copiar" });
+    b.setAttribute("aria-label", "Copiar " + k);
+    b.onclick = async () => { try { await navigator.clipboard.writeText(v); b.textContent = "Copiado"; } catch { b.textContent = "Copia à mão"; } };
+    return [el("dt", { textContent: k }), el("dd", {}, el("code", { textContent: v }), b)];
+  }));
+  $("dados-atalho").hidden = false;
+};
+$("b-sair").onclick = async () => {
+  const n = ler("fila", []).length;
+  if (n && !confirm(`Há ${n} alterações por enviar, que se perdem ao sair. Sair na mesma?`)) return;
+  await bd.auth.signOut({ scope: "local" });
+  ["links", "fila", "user"].forEach(k => localStorage.removeItem("arca:" + k));
+  location.reload();
+};
+
+// ---------- arranque ----------
+$("f-entrar").onsubmit = async ev => {
+  ev.preventDefault();
+  const f = ev.target.elements;
+  $("erro-entrar").textContent = "";
+  const { data, error } = await bd.auth.signInWithPassword({ email: f.email.value.trim(), password: f.senha.value });
+  if (error) { $("erro-entrar").textContent = error.status === 400 ? "Email ou palavra-passe errados." : "Não deu para entrar. Confirma a ligação e tenta outra vez."; return; }
+  f.senha.value = "";
+  iniciar(data.user.id);
+};
+
+function iniciar(id) {
+  if (ler("user", null) !== id) ["links", "fila"].forEach(k => localStorage.removeItem("arca:" + k));
+  gravar("user", id);
+  utilizador = id;
+  $("entrar").hidden = true; $("app").hidden = false;
+  mostrar();
+  sincronizar();
+  bd?.channel("links").on("postgres_changes", { event: "*", schema: "public", table: "links" }, sincronizar).subscribe();
+  receber();
+}
+
+// Link vindo do botão da barra de favoritos. Pede confirmação, para nenhum site guardar coisas sozinho.
+function receber() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const url = extrairUrl(p.get("guardar") ?? "");
+  if (!url || !utilizador) return;
+  history.replaceState(null, "", aqui);
+  if (!$("d-link").open) abrirLink(null, { url, titulo: p.get("titulo") ?? "" });
+}
+addEventListener("hashchange", receber);
+addEventListener("online", sincronizar);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sincronizar(); });
+addEventListener("storage", ev => { if (utilizador && ev.key?.startsWith("arca:")) mostrar(); });
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+const { data } = bd ? await bd.auth.getSession() : { data: {} };
+const guardado = ler("user", null);
+if (data.session) iniciar(data.session.user.id);
+else if (guardado && !navigator.onLine) iniciar(guardado);
+else {
+  $("entrar").hidden = false;
+  $("aviso-config").hidden = !!cfg.url;
+  $("f-entrar").hidden = !bd;
+}
