@@ -100,7 +100,7 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .orb { --a: #8fa3c8; --b: #44557d; flex: none; width: 64px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / .85), transparent 32%), linear-gradient(145deg, var(--a), var(--b)); box-shadow: 0 0 28px -6px var(--b); }
 .orb.sol { --a: #ffe36e; --b: #ff9f1c; } .orb.lua { --a: #f1f3f6; --b: #8e949e; } .orb.chuva { --a: #67e8f9; --b: #2563eb; } .orb.neve { --a: #fff; --b: #a5f3fc; } .orb.trovoada { --a: #c4b5fd; --b: #6d28d9; }
 #t-dias .orb { width: 18px; box-shadow: none; }
-.ordem { display: flex; justify-content: flex-end; margin: -8px 0 12px; }
+.ordem { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin: -8px 0 12px; }
 .ordem label { display: flex; align-items: center; gap: 8px; }
 .ordem select { min-height: 40px; padding: 6px 12px; border: 0; border-radius: 999px; background: var(--vidro); box-shadow: inset 0 0 0 1px var(--aro); color: var(--texto); font: inherit; }
 .ordem option { background: var(--folha); color: var(--texto); } /* a lista aberta é desenhada pelo sistema: sem isto fica texto claro em fundo branco */
@@ -112,7 +112,17 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .cores input:focus-visible + span { outline: 2px solid var(--foco); outline-offset: 4px; }
 .relogio { position: relative; }
 #b-ecra { position: absolute; top: 10px; right: 10px; background: none; color: var(--fraco); }
-#b-sair-ecra { display: none; }
+#b-sair-ecra, #b-novo-ecra { display: none; }
+.ecra #b-novo-ecra { display: grid; position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 66px; z-index: 5; background: var(--vidro); box-shadow: inset 0 0 0 1px var(--aro); }
+/* Selecionar vários */
+#barra { position: fixed; z-index: 4; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; width: max-content; max-width: calc(100vw - 24px); padding: 8px; border-radius: 28px; background: color-mix(in srgb, var(--folha) 82%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: inset 0 0 0 1px var(--aro), var(--sombra); }
+#n-sel { padding: 0 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#barra button:disabled { opacity: .45; cursor: default; }
+.a-selecionar #app main { padding-bottom: 140px; }
+.a-selecionar #lista .editar { display: none; }
+.a-selecionar #lista li::after { content: ""; position: absolute; z-index: 2; top: 10px; right: 10px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; background: rgb(10 22 54 / .5); }
+.a-selecionar #lista li.sel::after { content: "✓"; display: grid; place-items: center; border-color: var(--marca); background: var(--marca); color: var(--sobre); font-weight: 700; }
+.a-selecionar #lista li.sel::before { padding: 3px; background: var(--marca); }
 /* Ecrã de relógio: só a hora, a data e o tempo, em grande. */
 .ecra header, .ecra nav, .ecra #estado, .ecra #roda, .ecra .ordem, .ecra #lista, .ecra #vazio, .ecra #b-ecra { display: none !important; }
 .ecra #app { grid-template: 1fr / 1fr; }

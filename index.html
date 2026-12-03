@@ -43,6 +43,7 @@
     <p id="estado" role="status"></p>
     <div id="painel">
       <section class="widget relogio" aria-label="Hora e data"><p id="hora"></p><p id="data"></p><button id="b-ecra" class="icone" title="Ecrã de relógio" aria-label="Ecrã de relógio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></section>
+      <button id="b-novo-ecra" class="icone" title="Guardar link" aria-label="Guardar link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="b-sair-ecra" class="icone" title="Sair" aria-label="Sair do ecrã de relógio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <section id="tempo" class="widget" aria-label="Meteorologia" hidden>
         <i id="t-orb" class="orb"></i>
@@ -51,9 +52,14 @@
       </section>
     </div>
     <div id="roda" aria-hidden="true" hidden></div>
-    <div class="ordem"><label>Ordenar <select id="ordem"><option value="tema">Por tema</option><option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option><option value="az">De A a Z</option></select></label></div>
+    <div class="ordem"><button id="b-selecionar" class="discreto">Selecionar</button><label>Ordenar <select id="ordem"><option value="tema">Por tema</option><option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option><option value="az">De A a Z</option></select></label></div>
     <div id="lista"></div>
     <p id="vazio" hidden></p>
+    <div id="barra" role="toolbar" aria-label="Ações nos links selecionados" hidden>
+      <span id="n-sel" aria-live="polite"></span>
+      <button data-acao="visto">Já vi</button><button data-acao="fixar">Afixar</button><button data-acao="tema">Tema</button><button data-acao="recuperar">Recuperar</button><button data-acao="apagar" class="perigo">Apagar</button>
+      <button id="b-fim-sel" class="principal">Concluir</button>
+    </div>
   </main>
 </div>
 

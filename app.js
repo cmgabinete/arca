@@ -11,12 +11,13 @@ const aqui = location.href.split(/[?#]/)[0];
 const ler = (k, v) => { try { return JSON.parse(localStorage.getItem("arca:" + k)) ?? v; } catch { return v; } };
 const gravar = (k, v) => localStorage.setItem("arca:" + k, JSON.stringify(v));
 
+let selecao = null; // null = fora do modo de seleção; Set de ids quando está ligado
 let utilizador = null, filtro = { q: "", tema: null, plataforma: null, etiqueta: null, estado: null }, aEditar = null, semPrevia = false;
 const todos = () => aplicar(ler("links", []), ler("fila", []));
 
 // ---------- sincronizar ----------
-function juntar(op) {
-  gravar("fila", [...ler("fila", []), { ...op, n: crypto.randomUUID() }]);
+function juntar(...ops) {
+  gravar("fila", [...ler("fila", []), ...ops.map(op => ({ ...op, n: crypto.randomUUID() }))]);
   mostrar();
   sincronizar();
 }
@@ -54,10 +55,12 @@ async function sincronizar() {
           gravar("fila", ler("fila", []).filter(o => o.n !== f[0].n));
         }
         gravar("links", await buscar());
-        $("estado").textContent = "";
+        if (/^(Sem ligação|Não deu para sincronizar)/.test($("estado").textContent)) $("estado").textContent = ""; // as outras mensagens ficam
         mostrar();
       }
       previas();
+      const fila = ler("fila", []), velhos = ler("links", []).filter(l => l.apagado_em && Date.now() - new Date(l.apagado_em) > 30 * 864e5 && !fila.some(o => o.id === l.id));
+      if (velhos.length) setTimeout(() => juntar(...velhos.map(l => ({ t: "del", id: l.id })))); // passaram os 30 dias nos Apagados
     });
   } catch (e) {
     const n = ler("fila", []).length;
@@ -86,7 +89,7 @@ async function previas() {
 
 // ---------- ecrã ----------
 function mostrar() {
-  const links = todos();
+  const tudo = todos(), links = tudo.filter(l => !l.apagado_em), apagados = tudo.filter(l => l.apagado_em);
   const conta = (v, n) => v.forEach(x => n.set(x, (n.get(x) ?? 0) + 1));
   const temas = new Map(), plats = new Map(), ets = new Map();
   links.forEach(l => { conta([tema(l)], temas); conta([plataforma(l.url)], plats); conta(l.etiquetas, ets); });
@@ -99,7 +102,7 @@ function mostrar() {
     const ativo = ["tema", "plataforma", "etiqueta", "estado"].every(k => filtro[k] === (novo[k] ?? null));
     const b = el("button", { className: "filtro" }, el("span", { textContent: nome }), el("span", { className: "n", textContent: n }));
     if (ativo) b.setAttribute("aria-current", "true");
-    b.onclick = () => { filtro = { q: filtro.q, tema: null, plataforma: null, etiqueta: null, estado: null, ...novo }; mostrar(); };
+    b.onclick = () => { selecao?.clear(); filtro = { q: filtro.q, tema: null, plataforma: null, etiqueta: null, estado: null, ...novo }; mostrar(); };
     return b;
   };
   const grupo = (nome, itens) => itens.length ? [el("h2", { className: "grupo", textContent: nome }), ...itens] : [];
@@ -108,6 +111,7 @@ function mostrar() {
     item("Todos", links.length, {}),
     item("Por ver", links.filter(l => !l.visto).length, { estado: "porVer" }),
     ...(links.some(l => l.morto) ? [item("Já não abrem", links.filter(l => l.morto).length, { estado: "morto" })] : []),
+    ...(apagados.length ? [item("Apagados", apagados.length, { estado: "apagados" })] : []),
     ...grupo("Temas", [...temas].sort((a, b) => compararTemas(a[0], b[0])).map(([t, n]) => item(t, n, { tema: t }))),
     ...grupo("Plataformas", ordem(plats).map(([p, n]) => item(p, n, { plataforma: p }))),
     ...grupo("Etiquetas", ordem(ets).map(([e, n]) => item("#" + e, n, { etiqueta: e }))));
@@ -116,15 +120,18 @@ function mostrar() {
 
   rodar(links);
   $("painel").hidden = !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
-  const visiveis = ordenar(filtrar(links, filtro), $("ordem").value);
+  const visiveis = ordenar(filtrar(filtro.estado === "apagados" ? apagados : links, filtro), $("ordem").value);
   const editarFoco = document.activeElement?.dataset?.editar;
   const fixos = visiveis.filter(l => l.fixo);
   $("lista").replaceChildren(...[...(fixos.length ? [["Afixados", fixos]] : []), ...(($("ordem").value === "tema") ? agrupar(visiveis.filter(l => !l.fixo)) : [[$("ordem").selectedOptions[0].text, visiveis.filter(l => !l.fixo)]])].filter(([, ls]) => ls.length).map(([t, ls]) => secao(ls.length, el("h2", { textContent: t }), el("ul", {}, ...ls.map(linha)))));
   if (editarFoco) document.querySelector(`[data-editar="${editarFoco}"]`)?.focus();
   $("vazio").hidden = visiveis.length > 0;
-  $("vazio").textContent = links.length ? "Nada encontrado com esta pesquisa." : "Ainda não há links. Cola o primeiro na barra de cima, ou abre as Definições para ligar o iPhone.";
+  barra();
+  $("vazio").textContent = filtro.estado === "apagados" ? "Não há nada nos Apagados." : links.length ? "Nada encontrado com esta pesquisa." : "Ainda não há links. Cola o primeiro na barra de cima, ou abre as Definições para ligar o iPhone.";
 }
 
+const RECUPERAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg>';
+const CRUZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const ESTRELA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
 const SINO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>';
 const LAPIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>';
@@ -170,10 +177,22 @@ function linha(l) {
   const abrir = el("a", { target: "_blank", rel: "noopener noreferrer", className: "abrir" }, capa, corpo);
   if (/^https?:\/\//i.test(l.url)) abrir.href = l.url;
   abrir.onclick = ev => {
+    if (selecao) { ev.preventDefault(); selecao.has(l.id) ? selecao.delete(l.id) : selecao.add(l.id); ev.currentTarget.closest("li").classList.toggle("sel", selecao.has(l.id)); return barra(); }
     if (!l.visto) setTimeout(() => juntar({ t: "upd", id: l.id, dados: { visto: true } })); // depois do clique, para não refazer a lista a meio
     const yt = youtubeId(l.url);
     if (yt && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) { ev.preventDefault(); verVideo(yt, l.url, nome); }
   };
+  if (l.apagado_em) {
+    const fim = new Date(new Date(l.apagado_em).getTime() + 30 * 864e5).toLocaleDateString("pt-PT", { day: "numeric", month: "long" });
+    corpo.append(el("span", { className: "aviso", textContent: `Apaga-se de vez a ${fim}` }));
+    const rec = el("button", { className: "icone editar lembrar", title: "Recuperar", innerHTML: RECUPERAR, onclick: () => juntar({ t: "upd", id: l.id, dados: { apagado_em: null } }) });
+    rec.setAttribute("aria-label", "Recuperar " + nome);
+    const fora = el("button", { className: "icone editar", title: "Apagar para sempre", innerHTML: CRUZ, onclick: () => confirm("Apagar para sempre? Não dá para desfazer.") && juntar({ t: "del", id: l.id }) });
+    fora.setAttribute("aria-label", "Apagar para sempre " + nome);
+    const li = el("li", {}, abrir, rec, fora);
+    li.classList.toggle("sel", !!selecao?.has(l.id));
+    return li;
+  }
   const editar = el("button", { className: "icone editar", title: "Editar", innerHTML: LAPIS, onclick: () => abrirLink(l) });
   editar.dataset.editar = l.id;
   editar.setAttribute("aria-label", "Editar " + nome);
@@ -185,6 +204,7 @@ function linha(l) {
   const li = el("li", {}, abrir, fixar, sino, editar);
   li.classList.toggle("visto", !!l.visto);
   li.classList.toggle("fixo", !!l.fixo);
+  li.classList.toggle("sel", !!selecao?.has(l.id));
   return li;
 }
 
@@ -207,28 +227,32 @@ $("f-link").onsubmit = ev => {
   if (aEditar) juntar({ t: "upd", id: aEditar.id, dados });
   else {
     const url = extrairUrl(/^\S+\.\S+$/.test(f.url.value.trim()) && !/^[a-z]+:/i.test(f.url.value.trim()) ? "https://" + f.url.value.trim() : f.url.value);
-    const erro = !url ? "Isto não parece um link. Cola o endereço completo, a começar por https://" : url.length > 2000 ? "O link é demasiado comprido (máximo 2000 caracteres)." : todos().some(l => l.url === url) ? "Este link já está guardado." : "";
+    const erro = !url ? "Isto não parece um link. Cola o endereço completo, a começar por https://" : url.length > 2000 ? "O link é demasiado comprido (máximo 2000 caracteres)." : todos().some(l => l.url === url && !l.apagado_em) ? "Este link já está guardado." : "";
     $("erro-link").textContent = erro;
     if (erro) return f.url.focus();
+    const lixo = todos().find(l => l.url === url);
+    if (lixo) { juntar({ t: "upd", id: lixo.id, dados: { ...dados, apagado_em: null } }); $("estado").textContent = "Estava nos Apagados: foi recuperado."; return $("d-link").close(); }
     const id = crypto.randomUUID();
     juntar({ t: "ins", id, dados: { id, user_id: utilizador, url, imagem: "", criado_em: new Date().toISOString(), ...dados } });
   }
   $("d-link").close();
 };
 $("b-apagar").onclick = () => {
-  if (!confirm("Apagar este link da Arca?")) return;
-  juntar({ t: "del", id: aEditar.id });
+  juntar({ t: "upd", id: aEditar.id, dados: { apagado_em: new Date().toISOString(), fixo: false } });
   $("d-link").close();
+  $("estado").textContent = "Foi para os Apagados. Podes recuperá-lo durante 30 dias.";
 };
 // Link colado na pesquisa: abre logo a janela de guardar ou, se já existir, mostra-o.
 function daPesquisa() {
   const url = extrairUrl($("q").value);
   if (!url) return false;
-  const existe = todos().some(l => l.url === url);
+  const ja = todos().find(l => l.url === url);
+  if (ja?.apagado_em) juntar({ t: "upd", id: ja.id, dados: { apagado_em: null } });
+  const existe = !!ja;
   filtro = existe ? { q: url, tema: null, plataforma: null, etiqueta: null } : { ...filtro, q: "" };
   $("q").value = filtro.q;
   mostrar();
-  if (existe) $("estado").textContent = "Este link já está guardado."; else abrirLink(null, { url });
+  if (existe) $("estado").textContent = ja.apagado_em ? "Estava nos Apagados: foi recuperado." : "Este link já está guardado."; else abrirLink(null, { url });
   return true;
 }
 $("b-novo").onclick = () => daPesquisa() || abrirLink();
@@ -356,7 +380,7 @@ tempo(); setInterval(tempo, 30 * 60e3);
 
 // ---------- cópia de segurança e importação ----------
 $("b-exportar").onclick = async () => {
-  const links = todos().map(({ url, titulo, nota, colecao, etiquetas, visto, fixo, criado_em }) => ({ url, titulo, nota, colecao, etiquetas, visto: !!visto, fixo: !!fixo, criado_em }));
+  const links = todos().filter(l => !l.apagado_em).map(({ url, titulo, nota, colecao, etiquetas, visto, fixo, criado_em }) => ({ url, titulo, nota, colecao, etiquetas, visto: !!visto, fixo: !!fixo, criado_em }));
   const nome = `arca-${new Date().toISOString().slice(0, 10)}.json`;
   const f = new File([JSON.stringify({ app: "arca", versao: 1, exportado_em: new Date().toISOString(), links }, null, 1)], nome, { type: "application/json" });
   // No iPhone e no iPad abre a folha de partilha (Guardar em Ficheiros); no PC descarrega.
@@ -478,3 +502,40 @@ document.addEventListener("visibilitychange", async () => { if (!document.hidden
 const pintar = cor => { document.documentElement.style.setProperty("--destaque", cor); gravar("cor", cor); };
 pintar(ler("cor", "#22d3ee"));
 document.querySelectorAll("input[name=cor]").forEach(r => { r.checked = r.value === ler("cor", "#22d3ee"); r.onchange = () => pintar(r.value); });
+
+// ---------- selecionar vários ----------
+function selecionar(ligar) {
+  selecao = ligar ? new Set() : null;
+  document.body.classList.toggle("a-selecionar", ligar);
+  $("barra").hidden = !ligar;
+  $("b-selecionar").hidden = ligar;
+  mostrar();
+}
+function barra() {
+  if (!selecao) return;
+  const ap = filtro.estado === "apagados";
+  $("n-sel").textContent = selecao.size === 1 ? "1 selecionado" : selecao.size + " selecionados";
+  for (const b of $("barra").querySelectorAll("[data-acao]")) {
+    b.hidden = ap ? !["recuperar", "apagar"].includes(b.dataset.acao) : b.dataset.acao === "recuperar";
+    b.disabled = !selecao.size;
+  }
+  $("barra").querySelector("[data-acao=apagar]").textContent = ap ? "Apagar de vez" : "Apagar";
+}
+$("b-selecionar").onclick = () => selecionar(true);
+$("b-fim-sel").onclick = () => selecionar(false);
+$("barra").onclick = ev => {
+  const a = ev.target.closest("[data-acao]")?.dataset.acao, ids = [...(selecao ?? [])];
+  if (!a || !ids.length) return;
+  const n = ids.length === 1 ? "1 link" : ids.length + " links";
+  const mudar = dados => juntar(...ids.map(id => ({ t: "upd", id, dados })));
+  if (a === "visto") mudar({ visto: true });
+  else if (a === "fixar") mudar({ fixo: true });
+  else if (a === "recuperar") mudar({ apagado_em: null });
+  else if (a === "tema") { const t = prompt(`Tema para ${n} (em branco = automático):`); if (t === null) return; mudar({ colecao: t.trim().slice(0, 80) }); }
+  else if (filtro.estado === "apagados") { if (!confirm(`Apagar ${n} para sempre? Não dá para desfazer.`)) return; juntar(...ids.map(id => ({ t: "del", id }))); }
+  else { mudar({ apagado_em: new Date().toISOString(), fixo: false }); $("estado").textContent = `${n} foram para os Apagados. Podes recuperá-los durante 30 dias.`; }
+  selecionar(false);
+};
+
+// ---------- guardar a partir do ecrã de relógio ----------
+$("b-novo-ecra").onclick = () => abrirLink();
