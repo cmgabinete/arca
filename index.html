@@ -40,6 +40,14 @@
   <nav id="nav" aria-label="Temas, plataformas e etiquetas"></nav>
   <main>
     <p id="estado" role="status"></p>
+    <div id="painel">
+      <section class="widget relogio" aria-label="Hora e data"><p id="hora"></p><p id="data"></p></section>
+      <section id="tempo" class="widget" aria-label="Meteorologia" hidden>
+        <i id="t-orb" class="orb"></i>
+        <div><p><strong id="t-graus"></strong> <span id="t-desc"></span></p><p id="t-extra" class="meta"></p></div>
+        <ul id="t-dias"></ul>
+      </section>
+    </div>
     <div id="roda" aria-hidden="true" hidden></div>
     <div id="lista"></div>
     <p id="vazio" hidden></p>

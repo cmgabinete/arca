@@ -1,4 +1,4 @@
-import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar } from "./logica.js";
+import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe } from "./logica.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
@@ -112,6 +112,7 @@ function mostrar() {
   $("colecoes").replaceChildren(...[...new Set([...TEMAS, ...temas.keys()])].map(t => el("option", { value: t })));
 
   rodar(links);
+  $("painel").hidden = !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta);
   const visiveis = filtrar(links, filtro);
   const editarFoco = document.activeElement?.dataset?.editar;
   $("lista").replaceChildren(...agrupar(visiveis).map(([t, ls]) => secao(ls.length, el("h2", { textContent: t }), el("ul", {}, ...ls.map(linha)))));
@@ -289,3 +290,46 @@ else {
   $("aviso-config").hidden = !!cfg.url;
   $("f-entrar").hidden = !bd;
 }
+
+// ---------- relógio e meteorologia (Open-Meteo: gratuita, sem chave) ----------
+function relogio() {
+  const d = new Date();
+  $("hora").textContent = d.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+  $("data").textContent = d.toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long" });
+}
+relogio(); setInterval(relogio, 10e3);
+
+// A localização pede-se uma vez e fica guardada, arredondada a ~1 km; recusada, usa Lisboa.
+const sitio = () => JSON.parse(localStorage.getItem("arca-sitio") || "null") ?? new Promise(ok => {
+  const guardar = s => { localStorage.setItem("arca-sitio", JSON.stringify(s)); ok(s); };
+  const lisboa = () => guardar({ lat: 38.72, lon: -9.14, nome: "Lisboa" });
+  if (!navigator.geolocation) return lisboa();
+  navigator.geolocation.getCurrentPosition(p => guardar({ lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), nome: "" }), lisboa, { timeout: 10e3, maximumAge: 864e5 });
+});
+const graus = v => Math.round(v) + "°";
+function mostrarTempo({ d, nome }) {
+  const c = d.current, dia = d.daily, agora = tempoDe(c.weather_code, c.is_day);
+  $("t-orb").className = "orb " + agora.tipo;
+  $("t-graus").textContent = graus(c.temperature_2m);
+  $("t-desc").textContent = (nome ? nome + " · " : "") + agora.texto;
+  $("t-extra").textContent = [`Máx. ${graus(dia.temperature_2m_max[0])}`, `Mín. ${graus(dia.temperature_2m_min[0])}`, `Sensação ${graus(c.apparent_temperature)}`, dia.precipitation_probability_max[0] != null && `Chuva ${dia.precipitation_probability_max[0]}%`].filter(Boolean).join(" · ");
+  $("t-dias").replaceChildren(...dia.time.slice(1, 4).map((t, i) => el("li", {},
+    el("span", { textContent: new Date(t + "T12:00").toLocaleDateString("pt-PT", { weekday: "short" }).replace(".", "") }),
+    el("i", { className: "orb " + tempoDe(dia.weather_code[i + 1]).tipo, title: tempoDe(dia.weather_code[i + 1]).texto }),
+    el("span", { textContent: `${graus(dia.temperature_2m_max[i + 1])} / ${graus(dia.temperature_2m_min[i + 1])}` }))));
+  $("tempo").hidden = false;
+}
+async function tempo() {
+  const guardado = JSON.parse(localStorage.getItem("arca-tempo") || "null");
+  if (guardado) mostrarTempo(guardado);
+  if (guardado && Date.now() - guardado.em < 30 * 60e3) return;
+  try {
+    const s = await sitio();
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4`);
+    if (!r.ok) return;
+    const novo = { em: Date.now(), nome: s.nome, d: await r.json() };
+    localStorage.setItem("arca-tempo", JSON.stringify(novo));
+    mostrarTempo(novo);
+  } catch {} // sem rede: fica o último guardado
+}
+tempo(); setInterval(tempo, 30 * 60e3);

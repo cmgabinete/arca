@@ -74,3 +74,10 @@ export const filtrar = (links, { q = "", tema: t = null, plataforma: p = null, e
     return palavras.every(p => tudo.includes(p));
   });
 };
+
+// Códigos WMO da Open-Meteo → texto e tipo do ícone. Cada par diz até que código vale.
+const TEMPO = [[0, "Céu limpo", "sol"], [1, "Pouco nublado", "sol"], [2, "Parcialmente nublado", "nuvem"], [3, "Nublado", "nuvem"], [48, "Nevoeiro", "nuvem"], [57, "Chuvisco", "chuva"], [67, "Chuva", "chuva"], [77, "Neve", "neve"], [82, "Aguaceiros", "chuva"], [86, "Aguaceiros de neve", "neve"], [99, "Trovoada", "trovoada"]];
+export const tempoDe = (codigo, dia = true) => {
+  const [, texto, tipo] = TEMPO.find(([max]) => codigo <= max) ?? [0, "Sem dados", "nuvem"];
+  return { texto, tipo: tipo === "sol" && !dia ? "lua" : tipo };
+};
