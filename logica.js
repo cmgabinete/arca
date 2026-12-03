@@ -118,3 +118,12 @@ export const youtubeId = url => {
     return /^[A-Za-z0-9_-]{11}$/.test(id ?? "") ? id : null;
   } catch { return null; }
 };
+
+// Ordem da lista: recentes (por omissão), antigos ou A-Z pelo título (ou endereço, se não tiver título).
+export const ordenar = (links, modo) => {
+  const nome = l => (l.titulo || l.url.replace(/^https?:[/][/](www[.])?/, "")).toLocaleLowerCase("pt");
+  const r = [...links];
+  if (modo === "antigos") return r.sort((a, b) => a.criado_em.localeCompare(b.criado_em));
+  if (modo === "az") return r.sort((a, b) => nome(a).localeCompare(nome(b), "pt"));
+  return r.sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+};

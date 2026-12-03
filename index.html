@@ -42,7 +42,8 @@
   <main>
     <p id="estado" role="status"></p>
     <div id="painel">
-      <section class="widget relogio" aria-label="Hora e data"><p id="hora"></p><p id="data"></p></section>
+      <section class="widget relogio" aria-label="Hora e data"><p id="hora"></p><p id="data"></p><button id="b-ecra" class="icone" title="Ecrã de relógio" aria-label="Ecrã de relógio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></section>
+      <button id="b-sair-ecra" class="icone" title="Sair" aria-label="Sair do ecrã de relógio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <section id="tempo" class="widget" aria-label="Meteorologia" hidden>
         <i id="t-orb" class="orb"></i>
         <div><p><strong id="t-graus"></strong> <span id="t-desc"></span></p><p id="t-extra" class="meta"></p></div>
@@ -50,6 +51,7 @@
       </section>
     </div>
     <div id="roda" aria-hidden="true" hidden></div>
+    <div class="ordem"><label>Ordenar <select id="ordem"><option value="tema">Por tema</option><option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option><option value="az">De A a Z</option></select></label></div>
     <div id="lista"></div>
     <p id="vazio" hidden></p>
   </main>
@@ -83,6 +85,7 @@
     <p class="erro" id="erro-link" role="alert"></p>
     <div class="botoes">
       <button type="button" id="b-apagar" class="perigo">Apagar</button>
+      <button type="button" id="b-partilhar" class="discreto">Partilhar</button>
       <button type="button" class="discreto" data-fechar>Cancelar</button>
       <button class="principal">Guardar</button>
     </div>
@@ -96,6 +99,14 @@
   <button id="b-chave">Gerar chave do Atalho</button>
   <dl id="dados-atalho" hidden></dl>
   <p class="erro" id="erro-def" role="alert"></p>
+  <h3>Cor de destaque</h3>
+  <div class="cores" role="radiogroup" aria-label="Cor de destaque">
+    <label><input type="radio" name="cor" value="#22d3ee"><span style="--c:#22d3ee"></span>Ciano</label>
+    <label><input type="radio" name="cor" value="#60a5fa"><span style="--c:#60a5fa"></span>Azul</label>
+    <label><input type="radio" name="cor" value="#a78bfa"><span style="--c:#a78bfa"></span>Roxo</label>
+    <label><input type="radio" name="cor" value="#f472b6"><span style="--c:#f472b6"></span>Rosa</label>
+    <label><input type="radio" name="cor" value="#4ade80"><span style="--c:#4ade80"></span>Verde</label>
+  </div>
   <h3>Cópia de segurança</h3>
   <p>Guarda todos os links num ficheiro. Para importar, escolhe uma cópia da Arca ou os favoritos exportados do Chrome, Edge, Safari ou Firefox.</p>
   <div class="lado"><button id="b-exportar">Descarregar cópia</button><button id="b-importar">Importar ficheiro</button></div>

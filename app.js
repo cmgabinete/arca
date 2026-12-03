@@ -1,4 +1,4 @@
-import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics, youtubeId } from "./logica.js";
+import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics, youtubeId, ordenar } from "./logica.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
@@ -116,10 +116,10 @@ function mostrar() {
 
   rodar(links);
   $("painel").hidden = !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
-  const visiveis = filtrar(links, filtro);
+  const visiveis = ordenar(filtrar(links, filtro), $("ordem").value);
   const editarFoco = document.activeElement?.dataset?.editar;
   const fixos = visiveis.filter(l => l.fixo);
-  $("lista").replaceChildren(...[...(fixos.length ? [["Afixados", fixos]] : []), ...agrupar(visiveis.filter(l => !l.fixo))].map(([t, ls]) => secao(ls.length, el("h2", { textContent: t }), el("ul", {}, ...ls.map(linha)))));
+  $("lista").replaceChildren(...[...(fixos.length ? [["Afixados", fixos]] : []), ...(($("ordem").value === "tema") ? agrupar(visiveis.filter(l => !l.fixo)) : [[$("ordem").selectedOptions[0].text, visiveis.filter(l => !l.fixo)]])].filter(([, ls]) => ls.length).map(([t, ls]) => secao(ls.length, el("h2", { textContent: t }), el("ul", {}, ...ls.map(linha)))));
   if (editarFoco) document.querySelector(`[data-editar="${editarFoco}"]`)?.focus();
   $("vazio").hidden = visiveis.length > 0;
   $("vazio").textContent = links.length ? "Nada encontrado com esta pesquisa." : "Ainda não há links. Cola o primeiro na barra de cima, ou abre as Definições para ligar o iPhone.";
@@ -195,7 +195,7 @@ function abrirLink(l = null, inicial = {}) {
   f.url.value = d.url ?? ""; f.url.readOnly = !!l;
   f.titulo.value = d.titulo ?? ""; f.colecao.value = d.colecao; f.etiquetas.value = d.etiquetas.join(", "); f.nota.value = d.nota ?? ""; f.visto.checked = !!d.visto;
   $("erro-link").textContent = "";
-  $("b-apagar").hidden = !l;
+  $("b-apagar").hidden = $("b-partilhar").hidden = !l;
   $("d-link").showModal();
   if (d.url && !l) $("f-link").querySelector(".principal").focus();
 }
@@ -443,3 +443,38 @@ $("b-verificar").onclick = async () => {
   const n = ler("links", []).filter(l => l.morto).length;
   info.textContent = n ? `${n === 1 ? "1 link já não abre" : n + " links já não abrem"}. Estão em "Já não abrem", no menu.` : "Todos os links abrem.";
 };
+
+// ---------- partilhar ----------
+$("b-partilhar").onclick = async () => {
+  const url = aEditar?.url ?? "", titulo = $("f-link").elements.titulo.value.trim() || url;
+  if (navigator.share) return navigator.share({ title: titulo, url }).catch(() => {});
+  await navigator.clipboard.writeText(url);
+  $("erro-link").textContent = "Link copiado.";
+};
+
+// ---------- ordem da lista ----------
+$("ordem").value = ler("ordem", "tema");
+$("ordem").onchange = () => { gravar("ordem", $("ordem").value); mostrar(); };
+
+// ---------- ecrã de relógio (iPad pousado) ----------
+let tranca = null;
+async function ecra(ligar) {
+  document.body.classList.toggle("ecra", ligar);
+  if (ligar) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    tranca = await navigator.wakeLock?.request("screen").catch(() => null); // não deixa o ecrã apagar
+  } else {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    tranca?.release(); tranca = null;
+  }
+}
+$("b-ecra").onclick = () => ecra(true);
+$("b-sair-ecra").onclick = () => ecra(false);
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.body.classList.contains("ecra")) ecra(false); });
+// O iPad larga a tranca quando a app sai do ecrã; volta a pedi-la ao regressar.
+document.addEventListener("visibilitychange", async () => { if (!document.hidden && document.body.classList.contains("ecra")) tranca = await navigator.wakeLock?.request("screen").catch(() => null); });
+
+// ---------- cor de destaque ----------
+const pintar = cor => { document.documentElement.style.setProperty("--destaque", cor); gravar("cor", cor); };
+pintar(ler("cor", "#22d3ee"));
+document.querySelectorAll("input[name=cor]").forEach(r => { r.checked = r.value === ler("cor", "#22d3ee"); r.onchange = () => pintar(r.value); });
