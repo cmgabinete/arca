@@ -134,7 +134,13 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 #lista li.fixo .fixar { opacity: 1; color: var(--sobre); }
 #lista li.fixo .fixar, #lista li.fixo .fixar:hover { background: var(--marca) content-box; }
 .fixo .fixar svg { fill: currentColor; }
-#lista li.visto .capa { opacity: .55; filter: saturate(.6); }
+#lista li.visto .capa > * { filter: grayscale(.9); }
+#lista li.visto .capa::before { content: ""; position: absolute; inset: 0; background: rgb(5 10 30 / .6); }
+#lista li.visto .corpo { opacity: .6; }
+/* Etiqueta "Visto" na capa, para se perceber sem explicação. */
+#lista li.visto .capa { position: relative; }
+#lista li.visto .capa::after { content: "✓ Visto"; position: absolute; left: 10px; top: 10px; padding: 3px 10px; border-radius: 999px; background: rgb(10 22 54 / .82); color: #fff; font: 600 .75rem/1.4 var(--letra); box-shadow: 0 0 0 1px rgb(255 255 255 / .25); }
+.compacto #lista li.visto .capa::after { content: "✓"; top: auto; left: auto; right: 4px; bottom: 4px; padding: 0 6px; }
 .aviso { justify-self: start; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--perigo) 18%, transparent); color: var(--perigo); font-size: .75rem; font-weight: 600; }
 .marcar { display: flex; align-items: center; gap: 10px; color: var(--texto); font-size: 1rem; }
 .marcar input { width: 22px; height: 22px; min-height: 0; }
