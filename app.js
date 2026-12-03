@@ -1,4 +1,4 @@
-import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics } from "./logica.js";
+import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics, youtubeId } from "./logica.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
@@ -11,7 +11,7 @@ const aqui = location.href.split(/[?#]/)[0];
 const ler = (k, v) => { try { return JSON.parse(localStorage.getItem("arca:" + k)) ?? v; } catch { return v; } };
 const gravar = (k, v) => localStorage.setItem("arca:" + k, JSON.stringify(v));
 
-let utilizador = null, filtro = { q: "", tema: null, plataforma: null, etiqueta: null }, aEditar = null, semPrevia = false;
+let utilizador = null, filtro = { q: "", tema: null, plataforma: null, etiqueta: null, estado: null }, aEditar = null, semPrevia = false;
 const todos = () => aplicar(ler("links", []), ler("fila", []));
 
 // ---------- sincronizar ----------
@@ -96,16 +96,18 @@ function mostrar() {
   if (filtro.etiqueta && !ets.has(filtro.etiqueta)) filtro.etiqueta = null;
 
   const item = (nome, n, novo) => {
-    const ativo = ["tema", "plataforma", "etiqueta"].every(k => filtro[k] === (novo[k] ?? null));
+    const ativo = ["tema", "plataforma", "etiqueta", "estado"].every(k => filtro[k] === (novo[k] ?? null));
     const b = el("button", { className: "filtro" }, el("span", { textContent: nome }), el("span", { className: "n", textContent: n }));
     if (ativo) b.setAttribute("aria-current", "true");
-    b.onclick = () => { filtro = { q: filtro.q, tema: null, plataforma: null, etiqueta: null, ...novo }; mostrar(); };
+    b.onclick = () => { filtro = { q: filtro.q, tema: null, plataforma: null, etiqueta: null, estado: null, ...novo }; mostrar(); };
     return b;
   };
   const grupo = (nome, itens) => itens.length ? [el("h2", { className: "grupo", textContent: nome }), ...itens] : [];
   const foco = document.activeElement?.closest?.("#nav button")?.firstChild.textContent;
   $("nav").replaceChildren(
     item("Todos", links.length, {}),
+    item("Por ver", links.filter(l => !l.visto).length, { estado: "porVer" }),
+    ...(links.some(l => l.morto) ? [item("Já não abrem", links.filter(l => l.morto).length, { estado: "morto" })] : []),
     ...grupo("Temas", [...temas].sort((a, b) => compararTemas(a[0], b[0])).map(([t, n]) => item(t, n, { tema: t }))),
     ...grupo("Plataformas", ordem(plats).map(([p, n]) => item(p, n, { plataforma: p }))),
     ...grupo("Etiquetas", ordem(ets).map(([e, n]) => item("#" + e, n, { etiqueta: e }))));
@@ -113,15 +115,17 @@ function mostrar() {
   $("colecoes").replaceChildren(...[...new Set([...TEMAS, ...temas.keys()])].map(t => el("option", { value: t })));
 
   rodar(links);
-  $("painel").hidden = !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta);
+  $("painel").hidden = !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
   const visiveis = filtrar(links, filtro);
   const editarFoco = document.activeElement?.dataset?.editar;
-  $("lista").replaceChildren(...agrupar(visiveis).map(([t, ls]) => secao(ls.length, el("h2", { textContent: t }), el("ul", {}, ...ls.map(linha)))));
+  const fixos = visiveis.filter(l => l.fixo);
+  $("lista").replaceChildren(...[...(fixos.length ? [["Afixados", fixos]] : []), ...agrupar(visiveis.filter(l => !l.fixo))].map(([t, ls]) => secao(ls.length, el("h2", { textContent: t }), el("ul", {}, ...ls.map(linha)))));
   if (editarFoco) document.querySelector(`[data-editar="${editarFoco}"]`)?.focus();
   $("vazio").hidden = visiveis.length > 0;
   $("vazio").textContent = links.length ? "Nada encontrado com esta pesquisa." : "Ainda não há links. Cola o primeiro na barra de cima, ou abre as Definições para ligar o iPhone.";
 }
 
+const ESTRELA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
 const SINO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>';
 const LAPIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>';
 const secao = (n, ...filhos) => { const s = el("section", {}, ...filhos); s.style.setProperty("--n", n); return s; };
@@ -136,7 +140,7 @@ function capaDe(l, texto) {
 // Duas filas a rodar em sentidos opostos com os links mais recentes. A lista por baixo tem os mesmos links, por isso esta fica fora do teclado e do leitor de ecrã.
 function rodar(links) {
   const roda = $("roda");
-  roda.hidden = links.length < 2 || !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta);
+  roda.hidden = links.length < 2 || !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
   if (roda.hidden) return;
   const base = links.slice(0, 20), chave = JSON.stringify(base.map(l => [l.url, l.titulo, l.imagem]));
   if (roda.dataset.chave === chave) return; // igual: não recomeça a animação
@@ -162,14 +166,26 @@ function linha(l) {
   const extra = [fonte(l.url), data, ...l.etiquetas.map(e => "#" + e)].filter(Boolean).join(" · ");
   const corpo = el("span", { className: "corpo" }, el("strong", { textContent: nome }), el("span", { className: "meta", textContent: extra }));
   if (l.nota) corpo.append(el("span", { className: "nota", textContent: l.nota }));
+  if (l.morto) corpo.prepend(el("span", { className: "aviso", textContent: "Já não abre" }));
   const abrir = el("a", { target: "_blank", rel: "noopener noreferrer", className: "abrir" }, capa, corpo);
   if (/^https?:\/\//i.test(l.url)) abrir.href = l.url;
+  abrir.onclick = ev => {
+    if (!l.visto) setTimeout(() => juntar({ t: "upd", id: l.id, dados: { visto: true } })); // depois do clique, para não refazer a lista a meio
+    const yt = youtubeId(l.url);
+    if (yt && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) { ev.preventDefault(); verVideo(yt, l.url, nome); }
+  };
   const editar = el("button", { className: "icone editar", title: "Editar", innerHTML: LAPIS, onclick: () => abrirLink(l) });
   editar.dataset.editar = l.id;
   editar.setAttribute("aria-label", "Editar " + nome);
   const sino = el("button", { className: "icone editar lembrar", title: "Lembrar-me", innerHTML: SINO, onclick: () => abrirLembrete(l, nome) });
   sino.setAttribute("aria-label", "Lembrar-me de " + nome);
-  return el("li", {}, abrir, sino, editar);
+  const fixar = el("button", { className: "icone editar fixar", title: l.fixo ? "Desafixar" : "Afixar no topo", innerHTML: ESTRELA, onclick: () => juntar({ t: "upd", id: l.id, dados: { fixo: !l.fixo } }) });
+  fixar.setAttribute("aria-label", (l.fixo ? "Desafixar " : "Afixar ") + nome);
+  fixar.setAttribute("aria-pressed", !!l.fixo);
+  const li = el("li", {}, abrir, fixar, sino, editar);
+  li.classList.toggle("visto", !!l.visto);
+  li.classList.toggle("fixo", !!l.fixo);
+  return li;
 }
 
 function abrirLink(l = null, inicial = {}) {
@@ -177,7 +193,7 @@ function abrirLink(l = null, inicial = {}) {
   const f = $("f-link").elements, d = l ?? { ...inicial, colecao: TEMAS.includes(filtro.tema) ? "" : filtro.tema ?? "", etiquetas: filtro.etiqueta ? [filtro.etiqueta] : [] };
   $("t-link").textContent = l ? "Editar link" : "Guardar link";
   f.url.value = d.url ?? ""; f.url.readOnly = !!l;
-  f.titulo.value = d.titulo ?? ""; f.colecao.value = d.colecao; f.etiquetas.value = d.etiquetas.join(", "); f.nota.value = d.nota ?? "";
+  f.titulo.value = d.titulo ?? ""; f.colecao.value = d.colecao; f.etiquetas.value = d.etiquetas.join(", "); f.nota.value = d.nota ?? ""; f.visto.checked = !!d.visto;
   $("erro-link").textContent = "";
   $("b-apagar").hidden = !l;
   $("d-link").showModal();
@@ -187,7 +203,7 @@ function abrirLink(l = null, inicial = {}) {
 $("f-link").onsubmit = ev => {
   ev.preventDefault();
   const f = ev.target.elements;
-  const dados = { titulo: f.titulo.value.trim(), colecao: f.colecao.value.trim(), etiquetas: lerEtiquetas(f.etiquetas.value), nota: f.nota.value.trim() };
+  const dados = { titulo: f.titulo.value.trim(), colecao: f.colecao.value.trim(), etiquetas: lerEtiquetas(f.etiquetas.value), nota: f.nota.value.trim(), visto: f.visto.checked };
   if (aEditar) juntar({ t: "upd", id: aEditar.id, dados });
   else {
     const url = extrairUrl(/^\S+\.\S+$/.test(f.url.value.trim()) && !/^[a-z]+:/i.test(f.url.value.trim()) ? "https://" + f.url.value.trim() : f.url.value);
@@ -340,7 +356,7 @@ tempo(); setInterval(tempo, 30 * 60e3);
 
 // ---------- cópia de segurança e importação ----------
 $("b-exportar").onclick = async () => {
-  const links = todos().map(({ url, titulo, nota, colecao, etiquetas, criado_em }) => ({ url, titulo, nota, colecao, etiquetas, criado_em }));
+  const links = todos().map(({ url, titulo, nota, colecao, etiquetas, visto, fixo, criado_em }) => ({ url, titulo, nota, colecao, etiquetas, visto: !!visto, fixo: !!fixo, criado_em }));
   const nome = `arca-${new Date().toISOString().slice(0, 10)}.json`;
   const f = new File([JSON.stringify({ app: "arca", versao: 1, exportado_em: new Date().toISOString(), links }, null, 1)], nome, { type: "application/json" });
   // No iPhone e no iPad abre a folha de partilha (Guardar em Ficheiros); no PC descarrega.
@@ -395,4 +411,35 @@ $("f-lembrar").onsubmit = ev => {
   else el("a", { href, download: "lembrete.ics" }).click();
   setTimeout(() => URL.revokeObjectURL(href), 60e3);
   $("d-lembrar").close();
+};
+
+// ---------- vídeos do YouTube dentro da app ----------
+function verVideo(id, url, nome) {
+  $("video").replaceChildren(el("iframe", { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`, title: nome,
+    allow: "autoplay; encrypted-media; picture-in-picture; fullscreen", allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin" })); // sem referrer, o YouTube recusa o vídeo
+  $("video").classList.toggle("vertical", new URL(url).pathname.startsWith("/shorts/"));
+  $("v-abrir").href = url;
+  $("d-video").showModal();
+}
+$("d-video").onclose = () => $("video").replaceChildren(); // para o som ao fechar
+
+// ---------- vista compacta ----------
+const vista = c => { document.body.classList.toggle("compacto", c); $("b-vista").setAttribute("aria-pressed", c); gravar("compacto", c); };
+vista(ler("compacto", false));
+$("b-vista").onclick = () => vista(!document.body.classList.contains("compacto"));
+
+// ---------- links que deixaram de abrir (a função previa marca-os) ----------
+$("b-verificar").onclick = async () => {
+  const b = $("b-verificar"), info = $("info-verificar"), links = ler("links", []);
+  if (!bd || !navigator.onLine) return info.textContent = "Precisa de internet.";
+  b.disabled = true;
+  try {
+    for (const [i, l] of links.entries()) {
+      info.textContent = `A verificar ${i + 1} de ${links.length}…`;
+      const { data, error } = await bd.functions.invoke("previa", { body: { id: l.id } });
+      if (!error) gravar("links", ler("links", []).map(x => x.id === l.id ? { ...x, ...data } : x));
+    }
+  } finally { b.disabled = false; mostrar(); }
+  const n = ler("links", []).filter(l => l.morto).length;
+  info.textContent = n ? `${n === 1 ? "1 link já não abre" : n + " links já não abrem"}. Estão em "Já não abrem", no menu.` : "Todos os links abrem.";
 };

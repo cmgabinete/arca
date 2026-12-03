@@ -65,12 +65,13 @@ export const agrupar = links => [...links.reduce((m, l) => { const t = tema(l); 
   .map(([t, ls]) => [t, ls.sort((a, b) => (plataforma(a.url) === "Outros sites") - (plataforma(b.url) === "Outros sites") || plataforma(a.url).localeCompare(plataforma(b.url), "pt"))]);
 
 // null = sem filtro
-export const filtrar = (links, { q = "", tema: t = null, plataforma: p = null, etiqueta = null }) => {
+export const filtrar = (links, { q = "", tema: t = null, plataforma: p = null, etiqueta = null, estado = null }) => {
   const palavras = simples(q).split(/\s+/).filter(Boolean);
   return links.filter(l => {
     if (t !== null && tema(l) !== t) return false;
     if (p !== null && plataforma(l.url) !== p) return false;
     if (etiqueta !== null && !l.etiquetas.includes(etiqueta)) return false;
+    if ((estado === "porVer" && l.visto) || (estado === "morto" && !l.morto)) return false;
     const tudo = simples([l.titulo, l.url, l.nota, tema(l), fonte(l.url), ...l.etiquetas].join(" "));
     return palavras.every(p => tudo.includes(p));
   });
@@ -92,7 +93,7 @@ export const prepararImportacao = (itens, existentes) => {
     vistos.add(url);
     const data = new Date(i.criado_em || NaN), et = i.etiquetas;
     novos.push({ url, titulo: String(i.titulo ?? "").trim().slice(0, 500), nota: String(i.nota ?? "").slice(0, 10000), colecao: String(i.colecao ?? "").trim().slice(0, 80),
-      etiquetas: lerEtiquetas(Array.isArray(et) ? et.join(",") : String(et ?? "")), criado_em: isNaN(data) ? new Date().toISOString() : data.toISOString() });
+      etiquetas: lerEtiquetas(Array.isArray(et) ? et.join(",") : String(et ?? "")), visto: !!i.visto, fixo: !!i.fixo, criado_em: isNaN(data) ? new Date().toISOString() : data.toISOString() });
   }
   return novos;
 };
@@ -107,4 +108,13 @@ export const ics = ({ uid, titulo, url, nota = "", inicio, agora = new Date() })
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Arca//PT", "BEGIN:VEVENT", `UID:${uid}@arca`, `DTSTAMP:${agora.toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
     `DTSTART:${local(inicio)}`, `DTEND:${local(fim)}`, `SUMMARY:${txt("Arca: " + titulo)}`, `URL:${url}`, `DESCRIPTION:${txt([url, nota].filter(Boolean).join("\n\n"))}`,
     "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${txt(titulo)}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].map(dobrar).join("\r\n") + "\r\n";
+};
+
+// Id de um vídeo do YouTube (watch, youtu.be, shorts, live, embed), ou null.
+export const youtubeId = url => {
+  try {
+    const u = new URL(url), h = u.hostname.replace(/^(www|m|music)[.]/, ""), partes = u.pathname.split("/");
+    const id = h === "youtu.be" ? partes[1] : h === "youtube.com" ? (u.searchParams.get("v") ?? (["shorts", "live", "embed"].includes(partes[1]) ? partes[2] : null)) : null;
+    return /^[A-Za-z0-9_-]{11}$/.test(id ?? "") ? id : null;
+  } catch { return null; }
 };

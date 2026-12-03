@@ -34,7 +34,8 @@
   <header>
     <div class="marca"><img class="logo" src="icon-192.png" alt="" width="36" height="36"><h1>Arca</h1></div>
     <label class="pesquisa"><span class="oculto">Pesquisar ou colar um link</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg><input id="q" type="search" placeholder="Pesquisa ou cola um link" autocomplete="off"></label>
-    <button id="b-novo" class="principal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Guardar link</button>
+    <button id="b-novo" class="principal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="rotulo">Guardar link</span></button>
+    <button id="b-vista" class="icone" aria-label="Vista compacta" title="Vista compacta" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg></button>
     <button id="b-def" class="icone" aria-label="Definições" title="Definições"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h8m6 0h2M4 16h2m6 0h8"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/></svg></button>
   </header>
   <nav id="nav" aria-label="Temas, plataformas e etiquetas"></nav>
@@ -54,6 +55,10 @@
   </main>
 </div>
 
+<dialog id="d-video" aria-label="Vídeo">
+  <div id="video"></div>
+  <div class="botoes"><a id="v-abrir" class="botao discreto" target="_blank" rel="noopener noreferrer">Abrir no YouTube</a><button class="principal" data-fechar>Fechar</button></div>
+</dialog>
 <dialog id="d-lembrar" aria-labelledby="t-lembrar">
   <form id="f-lembrar">
     <h2 id="t-lembrar">Lembrar-me</h2>
@@ -73,6 +78,7 @@
     <datalist id="colecoes"></datalist>
     <label>Etiquetas, separadas por vírgulas <input name="etiquetas" autocomplete="off" autocapitalize="off"></label>
     </div>
+    <label class="marcar"><input type="checkbox" name="visto"> Já vi</label>
     <label>Nota <textarea name="nota" rows="2" maxlength="10000"></textarea></label>
     <p class="erro" id="erro-link" role="alert"></p>
     <div class="botoes">
@@ -95,6 +101,10 @@
   <div class="lado"><button id="b-exportar">Descarregar cópia</button><button id="b-importar">Importar ficheiro</button></div>
   <input id="ficheiro" type="file" accept=".json,.html,.htm,application/json,text/html" hidden>
   <p id="info-import" role="status"></p>
+  <h3>Links que já não abrem</h3>
+  <p>Procura publicações e vídeos que foram apagados. Com muitos links, demora alguns minutos.</p>
+  <div class="lado"><button id="b-verificar">Verificar links</button></div>
+  <p id="info-verificar" role="status"></p>
   <h3>PC</h3>
   <p>Arrasta este botão para a barra de favoritos do browser e usa-o na página que queres guardar.</p>
   <p><a id="favorito" class="botao">Guardar na Arca</a></p>
