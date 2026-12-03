@@ -125,7 +125,7 @@ const secao = (n, ...filhos) => { const s = el("section", {}, ...filhos); s.styl
 function capaDe(l, texto) {
   const capa = el("span", { className: "capa" });
   const inicial = () => capa.replaceChildren(el("span", { textContent: texto }));
-  capa.style.setProperty("--h", [...fonte(l.url)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7));
+  capa.style.setProperty("--h", 180 + [...fonte(l.url)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 160, 7)); // só tons do néon: do ciano ao rosa
   if (/^https:\/\//.test(l.imagem)) capa.append(el("img", { src: l.imagem, alt: "", loading: "lazy", onerror: inicial })); else inicial();
   return capa;
 }
