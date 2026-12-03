@@ -96,7 +96,7 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 #t-dias span:first-child { color: var(--fraco); text-transform: capitalize; }
 /* Esfera do tempo; o sol é o único amarelo da app. */
 .orb { --a: #8fa3c8; --b: #44557d; flex: none; width: 64px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / .85), transparent 32%), linear-gradient(145deg, var(--a), var(--b)); box-shadow: 0 0 28px -6px var(--b); }
-.orb.sol { --a: #ffe36e; --b: #ff9f1c; } .orb.lua { --a: #e3dcff; --b: #7c4dff; } .orb.chuva { --a: #67e8f9; --b: #2563eb; } .orb.neve { --a: #fff; --b: #a5f3fc; } .orb.trovoada { --a: #c4b5fd; --b: #6d28d9; }
+.orb.sol { --a: #ffe36e; --b: #ff9f1c; } .orb.lua { --a: #f1f3f6; --b: #8e949e; } .orb.chuva { --a: #67e8f9; --b: #2563eb; } .orb.neve { --a: #fff; --b: #a5f3fc; } .orb.trovoada { --a: #c4b5fd; --b: #6d28d9; }
 #t-dias .orb { width: 18px; box-shadow: none; }
 #lista { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 36px 20px; }
 #lista section { flex: 0 1 calc(var(--n) * 270px - 20px); min-width: 0; }
