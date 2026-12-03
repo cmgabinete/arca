@@ -54,6 +54,15 @@
   </main>
 </div>
 
+<dialog id="d-lembrar" aria-labelledby="t-lembrar">
+  <form id="f-lembrar">
+    <h2 id="t-lembrar">Lembrar-me</h2>
+    <p id="lembrar-nome" class="meta"></p>
+    <label>Quando <input id="quando" type="datetime-local" required></label>
+    <p class="erro" id="erro-lembrar" role="alert"></p>
+    <div class="botoes"><button type="button" class="discreto" data-fechar>Cancelar</button><button class="principal">Adicionar ao calendário</button></div>
+  </form>
+</dialog>
 <dialog id="d-link" aria-labelledby="t-link">
   <form id="f-link">
     <h2 id="t-link">Guardar link</h2>
@@ -81,6 +90,11 @@
   <button id="b-chave">Gerar chave do Atalho</button>
   <dl id="dados-atalho" hidden></dl>
   <p class="erro" id="erro-def" role="alert"></p>
+  <h3>Cópia de segurança</h3>
+  <p>Guarda todos os links num ficheiro. Para importar, escolhe uma cópia da Arca ou os favoritos exportados do Chrome, Edge, Safari ou Firefox.</p>
+  <div class="lado"><button id="b-exportar">Descarregar cópia</button><button id="b-importar">Importar ficheiro</button></div>
+  <input id="ficheiro" type="file" accept=".json,.html,.htm,application/json,text/html" hidden>
+  <p id="info-import" role="status"></p>
   <h3>PC</h3>
   <p>Arrasta este botão para a barra de favoritos do browser e usa-o na página que queres guardar.</p>
   <p><a id="favorito" class="botao">Guardar na Arca</a></p>

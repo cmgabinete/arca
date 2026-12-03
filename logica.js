@@ -15,6 +15,7 @@ export const aplicar = (links, fila) => {
   const m = new Map(links.map(l => [l.id, l]));
   for (const op of fila) {
     if (op.t === "ins") m.set(op.id, { ...op.dados });
+    else if (op.t === "lote") op.dados.forEach(d => m.set(d.id, { ...d }));
     else if (op.t === "del") m.delete(op.id);
     else if (m.has(op.id)) m.set(op.id, { ...m.get(op.id), ...op.dados });
   }
@@ -80,4 +81,30 @@ const TEMPO = [[0, "Céu limpo", "sol"], [1, "Pouco nublado", "sol"], [2, "Parci
 export const tempoDe = (codigo, dia = true) => {
   const [, texto, tipo] = TEMPO.find(([max]) => codigo <= max) ?? [0, "Sem dados", "nuvem"];
   return { texto, tipo: tipo === "sol" && !dia ? "lua" : tipo };
+};
+
+// Itens vindos de um ficheiro (cópia da Arca ou favoritos de um browser): só http(s), sem repetidos e dentro dos limites da base de dados.
+export const prepararImportacao = (itens, existentes) => {
+  const vistos = new Set(existentes), novos = [];
+  for (const i of itens) {
+    const url = String(i?.url ?? "").trim();
+    if (!/^https?:\/\/\S+$/i.test(url) || url.length > 2000 || vistos.has(url)) continue;
+    vistos.add(url);
+    const data = new Date(i.criado_em || NaN), et = i.etiquetas;
+    novos.push({ url, titulo: String(i.titulo ?? "").trim().slice(0, 500), nota: String(i.nota ?? "").slice(0, 10000), colecao: String(i.colecao ?? "").trim().slice(0, 80),
+      etiquetas: lerEtiquetas(Array.isArray(et) ? et.join(",") : String(et ?? "")), criado_em: isNaN(data) ? new Date().toISOString() : data.toISOString() });
+  }
+  return novos;
+};
+
+// Evento de calendário (.ics) com aviso à hora marcada. A hora fica "flutuante": vale a hora local do aparelho.
+export const ics = ({ uid, titulo, url, nota = "", inicio, agora = new Date() }) => {
+  const txt = s => String(s).replace(/[\\;,]/g, c => "\\" + c).replace(/\r?\n/g, "\\n");
+  const dois = n => String(n).padStart(2, "0");
+  const local = d => `${d.getFullYear()}${dois(d.getMonth() + 1)}${dois(d.getDate())}T${dois(d.getHours())}${dois(d.getMinutes())}00`;
+  const fim = new Date(inicio.getTime() + 15 * 60e3);
+  const dobrar = l => l.match(/.{1,73}/gu).join("\r\n "); // linhas curtas, como pede o formato
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Arca//PT", "BEGIN:VEVENT", `UID:${uid}@arca`, `DTSTAMP:${agora.toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+    `DTSTART:${local(inicio)}`, `DTEND:${local(fim)}`, `SUMMARY:${txt("Arca: " + titulo)}`, `URL:${url}`, `DESCRIPTION:${txt([url, nota].filter(Boolean).join("\n\n"))}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${txt(titulo)}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].map(dobrar).join("\r\n") + "\r\n";
 };

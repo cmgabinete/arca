@@ -129,6 +129,7 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .editar:hover { background: #0f0f11 content-box; }
 .editar:focus-visible { outline-offset: -4px; }
 .editar svg { width: 16px; height: 16px; }
+.lembrar { right: 40px; }
 @media (hover: hover) { #lista li:hover::before { padding: 2px; } .editar { opacity: 0; } #lista li:hover .editar, .editar:focus-visible { opacity: 1; } }
 
 dialog { width: min(540px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 28px; border: 0; border-radius: 28px; background: var(--folha); color: inherit; box-shadow: var(--sombra); transition: transform .25s var(--ease), opacity .25s var(--ease); }
@@ -140,6 +141,7 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 #d-def > .botoes { margin-top: 12px; }
 #d-def > p { color: var(--fraco); }
 .par { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: end; }
+.lado { display: flex; flex-wrap: wrap; gap: 8px; }
 .botoes { display: flex; gap: 8px; justify-content: flex-end; }
 #f-link .botoes { position: sticky; bottom: -28px; margin: 0 -28px -28px; padding: 14px 28px 24px; background: var(--folha); }
 .botoes .perigo { margin-right: auto; }

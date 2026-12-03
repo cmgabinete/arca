@@ -1,4 +1,4 @@
-import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe } from "./logica.js";
+import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics } from "./logica.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
@@ -23,7 +23,8 @@ function juntar(op) {
 
 async function enviar(op) {
   const t = bd.from("links");
-  const { error } = await (op.t === "ins" ? t.insert(op.dados) : op.t === "upd" ? t.update(op.dados).eq("id", op.id) : t.delete().eq("id", op.id));
+  // lote = importação: o que já existir (noutro aparelho, por exemplo) é ignorado.
+  const { error } = await (op.t === "lote" ? t.upsert(op.dados, { onConflict: "user_id,url", ignoreDuplicates: true }) : op.t === "ins" ? t.insert(op.dados) : op.t === "upd" ? t.update(op.dados).eq("id", op.id) : t.delete().eq("id", op.id));
   if (error && error.code !== "23505") throw error; // 23505: esse link já estava guardado
   if (op.t === "del") await bd.storage.from("capas").remove([`${utilizador}/${op.id}`]);
 }
@@ -121,6 +122,7 @@ function mostrar() {
   $("vazio").textContent = links.length ? "Nada encontrado com esta pesquisa." : "Ainda não há links. Cola o primeiro na barra de cima, ou abre as Definições para ligar o iPhone.";
 }
 
+const SINO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>';
 const LAPIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>';
 const secao = (n, ...filhos) => { const s = el("section", {}, ...filhos); s.style.setProperty("--n", n); return s; };
 function capaDe(l, texto) {
@@ -165,7 +167,9 @@ function linha(l) {
   const editar = el("button", { className: "icone editar", title: "Editar", innerHTML: LAPIS, onclick: () => abrirLink(l) });
   editar.dataset.editar = l.id;
   editar.setAttribute("aria-label", "Editar " + nome);
-  return el("li", {}, abrir, editar);
+  const sino = el("button", { className: "icone editar lembrar", title: "Lembrar-me", innerHTML: SINO, onclick: () => abrirLembrete(l, nome) });
+  sino.setAttribute("aria-label", "Lembrar-me de " + nome);
+  return el("li", {}, abrir, sino, editar);
 }
 
 function abrirLink(l = null, inicial = {}) {
@@ -223,7 +227,7 @@ document.querySelectorAll("[data-fechar]").forEach(b => b.onclick = () => b.clos
 // ---------- definições ----------
 $("favorito").href = `javascript:void window.open(${JSON.stringify(aqui)}+'#guardar='+encodeURIComponent(location.href)+'&titulo='+encodeURIComponent(document.title),'arca','width=460,height=680')`;
 $("favorito").onclick = ev => ev.preventDefault();
-$("b-def").onclick = () => { $("erro-def").textContent = ""; $("d-def").showModal(); };
+$("b-def").onclick = () => { $("erro-def").textContent = $("info-import").textContent = ""; $("d-def").showModal(); };
 $("b-chave").onclick = async () => {
   const { data, error } = await bd.rpc("nova_chave");
   $("erro-def").textContent = error ? "Não deu para gerar a chave. Confirma a ligação e tenta outra vez." : "";
@@ -333,3 +337,62 @@ async function tempo() {
   } catch {} // sem rede: fica o último guardado
 }
 tempo(); setInterval(tempo, 30 * 60e3);
+
+// ---------- cópia de segurança e importação ----------
+$("b-exportar").onclick = async () => {
+  const links = todos().map(({ url, titulo, nota, colecao, etiquetas, criado_em }) => ({ url, titulo, nota, colecao, etiquetas, criado_em }));
+  const nome = `arca-${new Date().toISOString().slice(0, 10)}.json`;
+  const f = new File([JSON.stringify({ app: "arca", versao: 1, exportado_em: new Date().toISOString(), links }, null, 1)], nome, { type: "application/json" });
+  // No iPhone e no iPad abre a folha de partilha (Guardar em Ficheiros); no PC descarrega.
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [f] })) return navigator.share({ files: [f] }).catch(() => {});
+  const a = el("a", { href: URL.createObjectURL(f), download: nome });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+};
+$("b-importar").onclick = () => $("ficheiro").click();
+$("ficheiro").onchange = async ev => {
+  const ficheiro = ev.target.files[0];
+  ev.target.value = "";
+  if (!ficheiro) return;
+  const info = $("info-import");
+  let itens;
+  try {
+    const texto = await ficheiro.text();
+    if (/^\s*[{[]/.test(texto)) { const j = JSON.parse(texto); itens = Array.isArray(j) ? j : j.links; }
+    else itens = [...new DOMParser().parseFromString(texto, "text/html").querySelectorAll("a[href]")].map(a => ({
+      url: a.getAttribute("href"), titulo: a.textContent, etiquetas: a.getAttribute("tags") ?? "", criado_em: +a.getAttribute("add_date") ? new Date(a.getAttribute("add_date") * 1000) : "" }));
+    if (!Array.isArray(itens)) throw 0;
+  } catch { info.textContent = "Não consegui ler este ficheiro. Usa uma cópia da Arca (.json) ou os favoritos exportados de um browser (.html)."; return; }
+  const novos = prepararImportacao(itens, todos().map(l => l.url));
+  const fora = itens.length - novos.length;
+  if (!novos.length) { info.textContent = `Nada para importar: ${itens.length === 1 ? "o link já existia" : `os ${itens.length} links já existiam`} ou não eram links.`; return; }
+  if (!confirm(`Importar ${novos.length === 1 ? "1 link" : novos.length + " links"}?${fora ? ` (${fora} ficam de fora: já existiam ou não eram links.)` : ""}`)) return;
+  for (let i = 0; i < novos.length; i += 200)
+    juntar({ t: "lote", dados: novos.slice(i, i + 200).map(l => ({ ...l, id: crypto.randomUUID(), user_id: utilizador, imagem: "" })) });
+  info.textContent = `${novos.length === 1 ? "1 link importado" : novos.length + " links importados"}. Os títulos e as imagens vão aparecendo aos poucos.`;
+};
+
+// ---------- lembretes (evento no calendário do aparelho) ----------
+let aLembrar = null;
+function abrirLembrete(l, nome) {
+  aLembrar = { l, nome };
+  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0);
+  const dois = n => String(n).padStart(2, "0");
+  $("quando").value = `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}T09:00`;
+  $("lembrar-nome").textContent = nome;
+  $("erro-lembrar").textContent = "";
+  $("d-lembrar").showModal();
+}
+$("f-lembrar").onsubmit = ev => {
+  ev.preventDefault();
+  const inicio = new Date($("quando").value);
+  if (isNaN(inicio)) return $("erro-lembrar").textContent = "Escolhe o dia e a hora.";
+  const { l, nome } = aLembrar;
+  const f = new File([ics({ uid: l.id + "-" + inicio.getTime(), titulo: nome, url: l.url, nota: l.nota, inicio })], "lembrete.ics", { type: "text/calendar" });
+  const href = URL.createObjectURL(f);
+  // No iPhone e no iPad abrir o ficheiro mostra "Adicionar ao Calendário"; no PC descarrega e abre no calendário.
+  if (matchMedia("(pointer: coarse)").matches) location.href = href;
+  else el("a", { href, download: "lembrete.ics" }).click();
+  setTimeout(() => URL.revokeObjectURL(href), 60e3);
+  $("d-lembrar").close();
+};
