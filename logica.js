@@ -3,7 +3,7 @@ export const extrairUrl = texto => {
 };
 export const lerEtiquetas = texto => [...new Set(texto.split(",").map(e => e.trim().replace(/^#/, "").toLowerCase()).filter(Boolean))];
 
-const REDES = { "instagram.com": "Instagram", "facebook.com": "Facebook", "fb.watch": "Facebook", "youtube.com": "YouTube", "youtu.be": "YouTube", "x.com": "X", "twitter.com": "X" };
+const REDES = { "instagram.com": "Instagram", "facebook.com": "Facebook", "fb.watch": "Facebook", "youtube.com": "YouTube", "youtu.be": "YouTube", "x.com": "X", "twitter.com": "X", "captura.arca": "Capturas" };
 export const fonte = url => {
   try { const h = new URL(url).hostname.replace(/^(www|m|mobile)\./, ""); return REDES[h] ?? h; } catch { return ""; }
 };
@@ -127,3 +127,7 @@ export const ordenar = (links, modo) => {
   if (modo === "az") return r.sort((a, b) => nome(a).localeCompare(nome(b), "pt"));
   return r.sort((a, b) => b.criado_em.localeCompare(a.criado_em));
 };
+
+// Capturas de ecrã: ficam na tabela como links com este endereço falso; a imagem está na pasta privada "capturas".
+export const CAPTURA = "https://captura.arca/";
+export const eCaptura = url => url.startsWith(CAPTURA);

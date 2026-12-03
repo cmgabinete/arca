@@ -1,4 +1,4 @@
-import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics, youtubeId, ordenar } from "./logica.js";
+import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics, youtubeId, ordenar, eCaptura, CAPTURA } from "./logica.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
@@ -11,6 +11,8 @@ const aqui = location.href.split(/[?#]/)[0];
 const ler = (k, v) => { try { return JSON.parse(localStorage.getItem("arca:" + k)) ?? v; } catch { return v; } };
 const gravar = (k, v) => localStorage.setItem("arca:" + k, JSON.stringify(v));
 
+const assinadas = new Map(); // capturas: id → endereço da imagem ("" = não existe)
+let aAssinar = false;
 let selecao = null; // null = fora do modo de seleção; Set de ids quando está ligado
 let utilizador = null, filtro = { q: "", tema: null, plataforma: null, etiqueta: null, estado: null }, aEditar = null, semPrevia = false;
 const todos = () => aplicar(ler("links", []), ler("fila", []));
@@ -27,7 +29,7 @@ async function enviar(op) {
   // lote = importação: o que já existir (noutro aparelho, por exemplo) é ignorado.
   const { error } = await (op.t === "lote" ? t.upsert(op.dados, { onConflict: "user_id,url", ignoreDuplicates: true }) : op.t === "ins" ? t.insert(op.dados) : op.t === "upd" ? t.update(op.dados).eq("id", op.id) : t.delete().eq("id", op.id));
   if (error && error.code !== "23505") throw error; // 23505: esse link já estava guardado
-  if (op.t === "del") await bd.storage.from("capas").remove([`${utilizador}/${op.id}`]);
+  if (op.t === "del") await Promise.all(["capas", "capturas"].map(p => bd.storage.from(p).remove([`${utilizador}/${op.id}`]))); // a imagem fica numa das duas
 }
 
 async function buscar() {
@@ -113,12 +115,13 @@ function mostrar() {
     ...(links.some(l => l.morto) ? [item("Já não abrem", links.filter(l => l.morto).length, { estado: "morto" })] : []),
     ...(apagados.length ? [item("Apagados", apagados.length, { estado: "apagados" })] : []),
     ...grupo("Temas", [...temas].sort((a, b) => compararTemas(a[0], b[0])).map(([t, n]) => item(t, n, { tema: t }))),
-    ...grupo("Plataformas", ordem(plats).map(([p, n]) => item(p, n, { plataforma: p }))),
+    ...grupo("Plataformas", ordem(plats).filter(([p]) => p !== "Capturas").map(([p, n]) => item(p, n, { plataforma: p }))),
     ...grupo("Etiquetas", ordem(ets).map(([e, n]) => item("#" + e, n, { etiqueta: e }))));
   if (foco) [...$("nav").querySelectorAll("button")].find(b => b.firstChild.textContent === foco)?.focus();
   $("colecoes").replaceChildren(...[...new Set([...TEMAS, ...temas.keys()])].map(t => el("option", { value: t })));
 
-  rodar(links);
+  rodar(links.filter(l => !eCaptura(l.url)));
+  assinarFaltam(links.concat(apagados));
   $("painel").hidden = !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
   const visiveis = ordenar(filtrar(filtro.estado === "apagados" ? apagados : links, filtro), $("ordem").value);
   const editarFoco = document.activeElement?.dataset?.editar;
@@ -140,7 +143,8 @@ function capaDe(l, texto) {
   const capa = el("span", { className: "capa" });
   const inicial = () => capa.replaceChildren(el("span", { textContent: texto }));
   capa.style.setProperty("--h", 180 + [...fonte(l.url)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 160, 7)); // só tons do néon: do ciano ao rosa
-  if (/^https:\/\//.test(l.imagem)) capa.append(el("img", { src: l.imagem, alt: "", loading: "lazy", onerror: inicial })); else inicial();
+  if (eCaptura(l.url)) { if (assinadas.get(l.id)) capa.append(el("img", { src: assinadas.get(l.id), alt: "", loading: "lazy", onerror: inicial })); else inicial(); }
+  else if (/^https:\/\//.test(l.imagem)) capa.append(el("img", { src: l.imagem, alt: "", loading: "lazy", onerror: inicial })); else inicial();
   return capa;
 }
 
@@ -175,10 +179,11 @@ function linha(l) {
   if (l.nota) corpo.append(el("span", { className: "nota", textContent: l.nota }));
   if (l.morto) corpo.prepend(el("span", { className: "aviso", textContent: "Já não abre" }));
   const abrir = el("a", { target: "_blank", rel: "noopener noreferrer", className: "abrir" }, capa, corpo);
-  if (/^https?:\/\//i.test(l.url)) abrir.href = l.url;
+  if (/^https?:\/\//i.test(l.url)) abrir.href = eCaptura(l.url) ? "#" : l.url;
   abrir.onclick = ev => {
     if (selecao) { ev.preventDefault(); selecao.has(l.id) ? selecao.delete(l.id) : selecao.add(l.id); ev.currentTarget.closest("li").classList.toggle("sel", selecao.has(l.id)); return barra(); }
     if (!l.visto) setTimeout(() => juntar({ t: "upd", id: l.id, dados: { visto: true } })); // depois do clique, para não refazer a lista a meio
+    if (eCaptura(l.url)) { ev.preventDefault(); return verCaptura(l, nome); }
     const yt = youtubeId(l.url);
     if (yt && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) { ev.preventDefault(); verVideo(yt, l.url, nome); }
   };
@@ -380,7 +385,7 @@ tempo(); setInterval(tempo, 30 * 60e3);
 
 // ---------- cópia de segurança e importação ----------
 $("b-exportar").onclick = async () => {
-  const links = todos().filter(l => !l.apagado_em).map(({ url, titulo, nota, colecao, etiquetas, visto, fixo, criado_em }) => ({ url, titulo, nota, colecao, etiquetas, visto: !!visto, fixo: !!fixo, criado_em }));
+  const links = todos().filter(l => !l.apagado_em && !eCaptura(l.url)).map(({ url, titulo, nota, colecao, etiquetas, visto, fixo, criado_em }) => ({ url, titulo, nota, colecao, etiquetas, visto: !!visto, fixo: !!fixo, criado_em }));
   const nome = `arca-${new Date().toISOString().slice(0, 10)}.json`;
   const f = new File([JSON.stringify({ app: "arca", versao: 1, exportado_em: new Date().toISOString(), links }, null, 1)], nome, { type: "application/json" });
   // No iPhone e no iPad abre a folha de partilha (Guardar em Ficheiros); no PC descarrega.
@@ -454,7 +459,7 @@ $("b-vista").onclick = () => vista(!document.body.classList.contains("compacto")
 
 // ---------- links que deixaram de abrir (a função previa marca-os) ----------
 $("b-verificar").onclick = async () => {
-  const b = $("b-verificar"), info = $("info-verificar"), links = ler("links", []);
+  const b = $("b-verificar"), info = $("info-verificar"), links = ler("links", []).filter(l => !eCaptura(l.url));
   if (!bd || !navigator.onLine) return info.textContent = "Precisa de internet.";
   b.disabled = true;
   try {
@@ -471,6 +476,13 @@ $("b-verificar").onclick = async () => {
 // ---------- partilhar ----------
 $("b-partilhar").onclick = async () => {
   const url = aEditar?.url ?? "", titulo = $("f-link").elements.titulo.value.trim() || url;
+  if (eCaptura(url)) { // partilha a própria imagem
+    const src = assinadas.get(aEditar.id);
+    if (!src) return;
+    const f = new File([await (await fetch(src)).blob()], "captura.jpg", { type: "image/jpeg" });
+    if (navigator.canShare?.({ files: [f] })) return navigator.share({ files: [f], title: titulo }).catch(() => {});
+    return el("a", { href: src, download: "captura.jpg" }).click();
+  }
   if (navigator.share) return navigator.share({ title: titulo, url }).catch(() => {});
   await navigator.clipboard.writeText(url);
   $("erro-link").textContent = "Link copiado.";
@@ -539,3 +551,52 @@ $("barra").onclick = ev => {
 
 // ---------- guardar a partir do ecrã de relógio ----------
 $("b-novo-ecra").onclick = () => abrirLink();
+
+// ---------- capturas de ecrã ----------
+// shortcut: os endereços assinados valem 6 h; uma app aberta mais tempo do que isso precisa de ser reaberta para as ver.
+async function assinarFaltam(ls) {
+  const ids = ls.filter(l => eCaptura(l.url) && !assinadas.has(l.id)).map(l => l.id);
+  if (!ids.length || aAssinar || !bd || !utilizador || !navigator.onLine) return;
+  aAssinar = true;
+  try {
+    const { data } = await bd.storage.from("capturas").createSignedUrls(ids.map(id => `${utilizador}/${id}`), 6 * 3600);
+    ids.forEach((id, i) => assinadas.set(id, data?.[i]?.signedUrl ?? ""));
+  } catch { return; } finally { aAssinar = false; }
+  mostrar();
+}
+async function comprimir(f) {
+  const img = await createImageBitmap(f), k = Math.min(1, 2400 / Math.max(img.width, img.height));
+  const c = el("canvas", { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((ok, falha) => c.toBlob(b => b ? ok(b) : falha(new Error("imagem ilegível")), "image/jpeg", .85));
+}
+async function guardarCapturas(ficheiros) {
+  const imagens = [...ficheiros].filter(f => f.type.startsWith("image/"));
+  if (!imagens.length) return;
+  if (!bd || !utilizador || !navigator.onLine) return $("estado").textContent = "Para guardar capturas é preciso internet.";
+  for (const [i, f] of imagens.entries()) {
+    $("estado").textContent = `A guardar captura ${i + 1} de ${imagens.length}…`;
+    try {
+      const blob = await comprimir(f), id = crypto.randomUUID(), agora = new Date().toISOString();
+      const { error } = await bd.storage.from("capturas").upload(`${utilizador}/${id}`, blob, { contentType: "image/jpeg" });
+      if (error) throw error;
+      assinadas.set(id, URL.createObjectURL(blob)); // mostra já, sem esperar pelo servidor
+      const quando = new Date(f.lastModified || Date.now()).toLocaleString("pt-PT", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+      juntar({ t: "ins", id, dados: { id, user_id: utilizador, url: CAPTURA + id, titulo: "Captura de " + quando, imagem: "", colecao: "Capturas", etiquetas: [], nota: "", criado_em: agora, previa_em: agora } });
+    } catch (e) { return $("estado").textContent = "Não deu para guardar a captura: " + (e.message ?? e) + "."; }
+  }
+  $("estado").textContent = imagens.length === 1 ? "Captura guardada." : `${imagens.length} capturas guardadas.`;
+}
+function verCaptura(l, nome) {
+  const src = assinadas.get(l.id);
+  if (!src) return;
+  $("cap-img").src = $("cap-abrir").href = src;
+  $("cap-img").alt = nome;
+  $("d-captura").showModal();
+}
+$("b-capturas").onclick = () => $("f-capturas").click();
+$("f-capturas").onchange = ev => { guardarCapturas(ev.target.files); ev.target.value = ""; };
+// No PC: colar (Win+Shift+S e depois Ctrl+V) ou arrastar imagens para a janela.
+document.addEventListener("paste", ev => { if (utilizador && [...(ev.clipboardData?.files ?? [])].some(f => f.type.startsWith("image/"))) { ev.preventDefault(); guardarCapturas(ev.clipboardData.files); } });
+addEventListener("dragover", ev => { if (utilizador && ev.dataTransfer?.types.includes("Files")) ev.preventDefault(); });
+addEventListener("drop", ev => { if (utilizador && ev.dataTransfer?.files.length) { ev.preventDefault(); guardarCapturas(ev.dataTransfer.files); } });

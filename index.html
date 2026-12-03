@@ -52,7 +52,7 @@
       </section>
     </div>
     <div id="roda" aria-hidden="true" hidden></div>
-    <div class="ordem"><button id="b-selecionar" class="discreto">Selecionar</button><label>Ordenar <select id="ordem"><option value="tema">Por tema</option><option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option><option value="az">De A a Z</option></select></label></div>
+    <div class="ordem"><button id="b-capturas" class="discreto">+ Capturas</button><input id="f-capturas" type="file" accept="image/*" multiple hidden><button id="b-selecionar" class="discreto">Selecionar</button><label>Ordenar <select id="ordem"><option value="tema">Por tema</option><option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option><option value="az">De A a Z</option></select></label></div>
     <div id="lista"></div>
     <p id="vazio" hidden></p>
     <div id="barra" role="toolbar" aria-label="Ações nos links selecionados" hidden>
@@ -63,6 +63,10 @@
   </main>
 </div>
 
+<dialog id="d-captura" aria-label="Captura de ecrã">
+  <img id="cap-img" alt="">
+  <div class="botoes"><a id="cap-abrir" class="botao discreto" target="_blank" rel="noopener noreferrer">Abrir em tamanho real</a><button class="principal" data-fechar>Fechar</button></div>
+</dialog>
 <dialog id="d-video" aria-label="Vídeo">
   <div id="video"></div>
   <div class="botoes"><a id="v-abrir" class="botao discreto" target="_blank" rel="noopener noreferrer">Abrir no YouTube</a><button class="principal" data-fechar>Fechar</button></div>
