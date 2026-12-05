@@ -19,8 +19,8 @@ h1 { font: 900 1.6rem/1.1 Doto, var(--titulo); letter-spacing: .04em; }
 h2 { font-size: 1.5rem; font-weight: 700; }
 h3 { font-size: 1.05rem; margin-top: 16px; }
 button, input, textarea { font: inherit; color: inherit; }
-button, .botao { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 999px; background: var(--campo); font-weight: 600; cursor: pointer; transition: background-color .12s var(--ease), transform .12s var(--ease); }
-button:hover, .botao:hover { background: color-mix(in srgb, var(--campo), var(--texto) 8%); }
+button, .botao { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 999px; background: var(--vidro); box-shadow: inset 0 0 0 1px var(--aro); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); font-weight: 600; cursor: pointer; transition: background-color .12s var(--ease), transform .12s var(--ease); }
+button:hover, .botao:hover { background: var(--vidro) color-mix(in srgb, transparent, var(--texto) 8%); }
 button:active { transform: scale(.97); }
 .principal { background: var(--marca); color: var(--sobre); }
 .principal:hover { background: color-mix(in srgb, var(--marca), #fff 22%); }
@@ -62,8 +62,8 @@ header .icone:hover { background: color-mix(in srgb, transparent, var(--texto) 1
 .pesquisa input { padding-left: 46px; border: 2px solid transparent; border-radius: 999px; background: var(--busca); }
 .pesquisa input:focus { background: linear-gradient(var(--busca), var(--busca)) padding-box, var(--neon) border-box; outline: none; }
 #b-novo { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-left: auto; }
-nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: var(--vidro); box-shadow: inset 0 0 0 1px var(--aro); display: flex; flex-direction: column; gap: 4px; position: sticky; top: 104px; align-self: start; max-height: calc(100dvh - 128px); overflow: auto; }
-.filtro { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 10px; background: none; text-align: left; font-weight: 500; color: var(--fraco); }
+nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: var(--vidro); box-shadow: inset 0 0 0 1px var(--aro); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: 4px; position: sticky; top: 104px; align-self: start; max-height: calc(100dvh - 128px); overflow: auto; }
+.filtro { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 10px; background: none; box-shadow: none; text-align: left; font-weight: 500; color: var(--fraco); }
 .filtro span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filtro[aria-current], .filtro[aria-current]:hover { background: var(--marca); color: var(--sobre); font-weight: 600; }
 .grupo { flex: none; padding: 0 18px; margin: 18px 0 4px; font-size: .95rem; font-weight: 700; }
@@ -77,7 +77,7 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .pista:nth-child(2) { animation-direction: reverse; }
 #roda:hover .pista { animation-play-state: paused; }
 @keyframes roda { to { transform: translateX(calc(-50% - 6px)); } }
-.ficha { display: flex; align-items: center; gap: 12px; width: 240px; padding: 10px 14px 10px 10px; border-radius: 20px; background: var(--vidro); box-shadow: inset 0 0 0 1px var(--aro); color: inherit; text-decoration: none; transition: transform .2s var(--ease); }
+.ficha { display: flex; align-items: center; gap: 12px; width: 240px; padding: 10px 14px 10px 10px; border-radius: 20px; background: var(--folha); box-shadow: inset 0 0 0 1px var(--aro); color: inherit; text-decoration: none; transition: transform .2s var(--ease); }
 .ficha:hover { transform: translateY(-4px); }
 .ficha .capa { flex: none; width: 44px; aspect-ratio: 1; border-radius: 12px; }
 .ficha .capa span { place-self: center; padding: 0; font-size: 1.1rem; }
@@ -85,7 +85,7 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .ficha .corpo strong { font-size: .9rem; -webkit-line-clamp: 1; }
 .ficha .meta { font-size: .8125rem; }
 #painel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 20px; margin-bottom: 28px; }
-.widget { position: relative; padding: 24px 26px 22px; border-radius: 26px; background: var(--vidro); box-shadow: inset 0 0 0 1px var(--aro); }
+.widget { position: relative; padding: 24px 26px 22px; border-radius: 26px; background: var(--folha); box-shadow: inset 0 0 0 1px var(--aro); }
 #hora { font: 900 clamp(3.2rem, 6vw, 4.6rem)/1 Doto, var(--titulo); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 #data { margin-top: 10px; color: var(--fraco); }
 #data::first-letter { text-transform: uppercase; }
@@ -137,11 +137,11 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 #lista section { flex: 0 1 calc(var(--n) * 270px - 20px); min-width: 0; }
 #lista h2 { font-size: 1.3rem; margin-bottom: 16px; }
 #lista ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 20px; }
-#lista li { position: relative; min-width: 0; border-radius: 26px; background: var(--vidro); overflow: hidden; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+#lista li { position: relative; min-width: 0; border-radius: 26px; background: var(--folha); overflow: hidden; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
 /* Anel néon a rodar: o ângulo anima e serve também de tom ao brilho. */
 @property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes neon { to { --ang: 360deg; } }
-/* O vidro é transparente, por isso o aro (fino ou néon) vive num ::before com máscara. */
+/* O aro (fino ou néon) vive num ::before com máscara. */
 #lista li::before { content: ""; position: absolute; inset: 0; z-index: 1; padding: 1px; border-radius: inherit; background: var(--neon, var(--aro)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
 #lista li:focus-within::before { padding: 2px; }
 #lista li:focus-within, .pesquisa input:focus { --neon: conic-gradient(from var(--ang), #00e5ff, #7c4dff, #ff2bd6, #ff3d3d, #00e5ff); animation: neon 3s linear infinite; box-shadow: 0 0 14px -2px oklch(.78 .25 var(--ang)), 0 0 34px -6px oklch(.7 .25 var(--ang)), 0 14px 30px rgb(10 10 40 / .18); }
@@ -219,7 +219,7 @@ dd code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: .85rem; }
   .marca { width: auto; flex: 1; }
   .pesquisa { order: 1; flex: 1 0 100%; max-width: none; }
   #b-novo { min-height: 44px; }
-  nav { position: static; flex-direction: row; margin: 0; padding: 14px 16px; border-radius: 0; background: none; scrollbar-width: none; }
+  nav { position: static; flex-direction: row; margin: 0; padding: 14px 16px; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; scrollbar-width: none; }
   .filtro { max-width: 70vw; background: var(--vidro); box-shadow: inset 0 0 0 1px var(--aro); }
   .grupo { margin: 0; padding: 0 4px 0 12px; align-self: center; font-size: .9rem; }
   #app main { padding: 4px 16px 32px; }
