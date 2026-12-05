@@ -1,4 +1,4 @@
-import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics, youtubeId, ordenar, eCaptura, CAPTURA } from "./logica.js";
+import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics, youtubeId, ordenar, eCaptura, CAPTURA, NOTA, eNota, tituloDaNota } from "./logica.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
@@ -13,6 +13,7 @@ const gravar = (k, v) => localStorage.setItem("arca:" + k, JSON.stringify(v));
 
 const assinadas = new Map(); // capturas: id → endereço da imagem ("" = não existe)
 let aAssinar = false;
+let aSolta = false; // o formulário está a tratar uma nota solta (sem link)
 let selecao = null; // null = fora do modo de seleção; Set de ids quando está ligado
 let utilizador = null, filtro = { q: "", tema: null, plataforma: null, etiqueta: null, estado: null }, aEditar = null, semPrevia = false;
 const todos = () => aplicar(ler("links", []), ler("fila", []));
@@ -115,12 +116,12 @@ function mostrar() {
     ...(links.some(l => l.morto) ? [item("Já não abrem", links.filter(l => l.morto).length, { estado: "morto" })] : []),
     ...(apagados.length ? [item("Apagados", apagados.length, { estado: "apagados" })] : []),
     ...grupo("Temas", [...temas].sort((a, b) => compararTemas(a[0], b[0])).map(([t, n]) => item(t, n, { tema: t }))),
-    ...grupo("Plataformas", ordem(plats).filter(([p]) => p !== "Capturas").map(([p, n]) => item(p, n, { plataforma: p }))),
+    ...grupo("Plataformas", ordem(plats).filter(([p]) => p !== "Capturas" && p !== "Notas").map(([p, n]) => item(p, n, { plataforma: p }))),
     ...grupo("Etiquetas", ordem(ets).map(([e, n]) => item("#" + e, n, { etiqueta: e }))));
   if (foco) [...$("nav").querySelectorAll("button")].find(b => b.firstChild.textContent === foco)?.focus();
   $("colecoes").replaceChildren(...[...new Set([...TEMAS, ...temas.keys()])].map(t => el("option", { value: t })));
 
-  rodar(links.filter(l => !eCaptura(l.url)));
+  rodar(links.filter(l => !eCaptura(l.url) && !eNota(l.url)));
   assinarFaltam(links.concat(apagados));
   $("painel").hidden = !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
   const visiveis = ordenar(filtrar(filtro.estado === "apagados" ? apagados : links, filtro), $("ordem").value);
@@ -143,7 +144,8 @@ function capaDe(l, texto) {
   const capa = el("span", { className: "capa" });
   const inicial = () => capa.replaceChildren(el("span", { textContent: texto }));
   capa.style.setProperty("--h", 180 + [...fonte(l.url)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 160, 7)); // só tons do néon: do ciano ao rosa
-  if (eCaptura(l.url)) { if (assinadas.get(l.id)) capa.append(el("img", { src: assinadas.get(l.id), alt: "", loading: "lazy", onerror: inicial })); else inicial(); }
+  if (eNota(l.url)) { capa.classList.add("papel"); inicial(); capa.firstChild.textContent = l.nota || l.titulo; } // a capa é o próprio texto
+  else if (eCaptura(l.url)) { if (assinadas.get(l.id)) capa.append(el("img", { src: assinadas.get(l.id), alt: "", loading: "lazy", onerror: inicial })); else inicial(); }
   else if (/^https:\/\//.test(l.imagem)) capa.append(el("img", { src: l.imagem, alt: "", loading: "lazy", onerror: inicial })); else inicial();
   return capa;
 }
@@ -176,12 +178,13 @@ function linha(l) {
   const data = dia.toLocaleDateString("pt-PT", { day: "numeric", month: "long", ...(dia.getFullYear() !== new Date().getFullYear() && { year: "numeric" }) });
   const extra = [fonte(l.url), data, ...l.etiquetas.map(e => "#" + e)].filter(Boolean).join(" · ");
   const corpo = el("span", { className: "corpo" }, el("strong", { textContent: nome }), el("span", { className: "meta", textContent: extra }));
-  if (l.nota) corpo.append(el("span", { className: "nota", textContent: l.nota }));
+  if (l.nota && !eNota(l.url)) corpo.append(el("span", { className: "nota", textContent: l.nota }));
   if (l.morto) corpo.prepend(el("span", { className: "aviso", textContent: "Já não abre" }));
   const abrir = el("a", { target: "_blank", rel: "noopener noreferrer", className: "abrir" }, capa, corpo);
-  if (/^https?:\/\//i.test(l.url)) abrir.href = eCaptura(l.url) ? "#" : l.url;
+  if (/^https?:\/\//i.test(l.url)) abrir.href = eCaptura(l.url) || eNota(l.url) ? "#" : l.url;
   abrir.onclick = ev => {
     if (selecao) { ev.preventDefault(); selecao.has(l.id) ? selecao.delete(l.id) : selecao.add(l.id); ev.currentTarget.closest("li").classList.toggle("sel", selecao.has(l.id)); return barra(); }
+    if (eNota(l.url)) { ev.preventDefault(); return abrirLink(l); }
     if (!l.visto) setTimeout(() => juntar({ t: "upd", id: l.id, dados: { visto: true } })); // depois do clique, para não refazer a lista a meio
     if (eCaptura(l.url)) { ev.preventDefault(); return verCaptura(l, nome); }
     const yt = youtubeId(l.url);
@@ -207,29 +210,40 @@ function linha(l) {
   fixar.setAttribute("aria-label", (l.fixo ? "Desafixar " : "Afixar ") + nome);
   fixar.setAttribute("aria-pressed", !!l.fixo);
   const li = el("li", {}, abrir, fixar, sino, editar);
-  li.classList.toggle("visto", !!l.visto);
+  li.classList.toggle("visto", !!l.visto && !eNota(l.url)); // numa nota, "visto" não quer dizer nada
   li.classList.toggle("fixo", !!l.fixo);
   li.classList.toggle("sel", !!selecao?.has(l.id));
   return li;
 }
 
-function abrirLink(l = null, inicial = {}) {
-  aEditar = l;
+function abrirLink(l = null, inicial = {}, solta = !!l && eNota(l.url)) {
+  aEditar = l; aSolta = solta;
   const f = $("f-link").elements, d = l ?? { ...inicial, colecao: TEMAS.includes(filtro.tema) ? "" : filtro.tema ?? "", etiquetas: filtro.etiqueta ? [filtro.etiqueta] : [] };
-  $("t-link").textContent = l ? "Editar link" : "Guardar link";
+  $("t-link").textContent = solta ? (l ? "Editar nota" : "Nova nota") : l ? "Editar link" : "Guardar link";
+  $("l-url").hidden = f.visto.closest("label").hidden = solta; f.url.required = !solta; f.nota.rows = solta ? 8 : 2;
+  f.titulo.placeholder = solta ? "Em branco, usa a primeira linha" : "Em branco, é procurado na página";
   f.url.value = d.url ?? ""; f.url.readOnly = !!l;
   f.titulo.value = d.titulo ?? ""; f.colecao.value = d.colecao; f.etiquetas.value = d.etiquetas.join(", "); f.nota.value = d.nota ?? ""; f.visto.checked = !!d.visto;
   $("erro-link").textContent = "";
   $("b-apagar").hidden = $("b-partilhar").hidden = !l;
   $("d-link").showModal();
   if (d.url && !l) $("f-link").querySelector(".principal").focus();
+  if (solta && !l) f.nota.focus();
 }
 
 $("f-link").onsubmit = ev => {
   ev.preventDefault();
   const f = ev.target.elements;
   const dados = { titulo: f.titulo.value.trim(), colecao: f.colecao.value.trim(), etiquetas: lerEtiquetas(f.etiquetas.value), nota: f.nota.value.trim(), visto: f.visto.checked };
+  if (aSolta) {
+    if (!dados.titulo && !dados.nota) { $("erro-link").textContent = "Escreve alguma coisa na nota."; return f.nota.focus(); }
+    dados.titulo = tituloDaNota(dados.titulo, dados.nota);
+  }
   if (aEditar) juntar({ t: "upd", id: aEditar.id, dados });
+  else if (aSolta) {
+    const id = crypto.randomUUID(), agora = new Date().toISOString();
+    juntar({ t: "ins", id, dados: { id, user_id: utilizador, url: NOTA + id, imagem: "", criado_em: agora, previa_em: agora, ...dados, visto: true, colecao: dados.colecao || "Notas" } });
+  }
   else {
     const url = extrairUrl(/^\S+\.\S+$/.test(f.url.value.trim()) && !/^[a-z]+:/i.test(f.url.value.trim()) ? "https://" + f.url.value.trim() : f.url.value);
     const erro = !url ? "Isto não parece um link. Cola o endereço completo, a começar por https://" : url.length > 2000 ? "O link é demasiado comprido (máximo 2000 caracteres)." : todos().some(l => l.url === url && !l.apagado_em) ? "Este link já está guardado." : "";
@@ -459,7 +473,7 @@ $("b-vista").onclick = () => vista(!document.body.classList.contains("compacto")
 
 // ---------- links que deixaram de abrir (a função previa marca-os) ----------
 $("b-verificar").onclick = async () => {
-  const b = $("b-verificar"), info = $("info-verificar"), links = ler("links", []).filter(l => !eCaptura(l.url));
+  const b = $("b-verificar"), info = $("info-verificar"), links = ler("links", []).filter(l => !eCaptura(l.url) && !eNota(l.url));
   if (!bd || !navigator.onLine) return info.textContent = "Precisa de internet.";
   b.disabled = true;
   try {
@@ -476,6 +490,12 @@ $("b-verificar").onclick = async () => {
 // ---------- partilhar ----------
 $("b-partilhar").onclick = async () => {
   const url = aEditar?.url ?? "", titulo = $("f-link").elements.titulo.value.trim() || url;
+  if (eNota(url)) { // partilha o texto da nota
+    const texto = $("f-link").elements.nota.value.trim() || titulo;
+    if (navigator.share) return navigator.share({ title: titulo, text: texto }).catch(() => {});
+    await navigator.clipboard.writeText(texto);
+    return $("erro-link").textContent = "Nota copiada.";
+  }
   if (eCaptura(url)) { // partilha a própria imagem
     const src = assinadas.get(aEditar.id);
     if (!src) return;
@@ -595,6 +615,7 @@ function verCaptura(l, nome) {
   $("d-captura").showModal();
 }
 $("b-capturas").onclick = () => $("f-capturas").click();
+$("b-nota").onclick = () => abrirLink(null, {}, true);
 $("f-capturas").onchange = ev => { guardarCapturas(ev.target.files); ev.target.value = ""; };
 // No PC: colar (Win+Shift+S e depois Ctrl+V) ou arrastar imagens para a janela.
 document.addEventListener("paste", ev => { if (utilizador && [...(ev.clipboardData?.files ?? [])].some(f => f.type.startsWith("image/"))) { ev.preventDefault(); guardarCapturas(ev.clipboardData.files); } });

@@ -252,3 +252,7 @@ h1, #hora, #t-graus { font-variation-settings: "ROND" 100; }
 .ecra #t-orb { width: 96px; }
 .ecra #t-dias li { font-size: 1.1rem; padding: 14px 8px; }
 .ecra #t-dias .orb { width: 26px; }
+/* Nota solta: a capa mostra o texto, como um papel. */
+.capa.papel { place-items: start; }
+.capa.papel span { place-self: start; padding: 14px 16px; font: 500 .95rem/1.45 var(--letra); letter-spacing: 0; white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+.compacto .abrir .capa.papel span { font-size: 0; padding: 0; place-self: center; }

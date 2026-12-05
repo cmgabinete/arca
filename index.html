@@ -52,7 +52,7 @@
       </section>
     </div>
     <div id="roda" aria-hidden="true" hidden></div>
-    <div class="ordem"><button id="b-capturas" class="discreto">+ Capturas</button><input id="f-capturas" type="file" accept="image/*" multiple hidden><button id="b-selecionar" class="discreto">Selecionar</button><label>Ordenar <select id="ordem"><option value="tema">Por tema</option><option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option><option value="az">De A a Z</option></select></label></div>
+    <div class="ordem"><button id="b-nota" class="discreto">+ Nota</button><button id="b-capturas" class="discreto">+ Capturas</button><input id="f-capturas" type="file" accept="image/*" multiple hidden><button id="b-selecionar" class="discreto">Selecionar</button><label>Ordenar <select id="ordem"><option value="tema">Por tema</option><option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option><option value="az">De A a Z</option></select></label></div>
     <div id="lista"></div>
     <p id="vazio" hidden></p>
     <div id="barra" role="toolbar" aria-label="Ações nos links selecionados" hidden>
@@ -83,7 +83,7 @@
 <dialog id="d-link" aria-labelledby="t-link">
   <form id="f-link">
     <h2 id="t-link">Guardar link</h2>
-    <label>Link <input name="url" inputmode="url" autocomplete="off" required></label>
+    <label id="l-url">Link <input name="url" inputmode="url" autocomplete="off" required></label>
     <label>Título <input name="titulo" maxlength="300" autocomplete="off" placeholder="Em branco, é procurado na página"></label>
     <div class="par">
     <label>Tema <input name="colecao" placeholder="Automático" maxlength="80" list="colecoes" autocomplete="off"></label>

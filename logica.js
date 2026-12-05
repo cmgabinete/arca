@@ -3,7 +3,7 @@ export const extrairUrl = texto => {
 };
 export const lerEtiquetas = texto => [...new Set(texto.split(",").map(e => e.trim().replace(/^#/, "").toLowerCase()).filter(Boolean))];
 
-const REDES = { "instagram.com": "Instagram", "facebook.com": "Facebook", "fb.watch": "Facebook", "youtube.com": "YouTube", "youtu.be": "YouTube", "x.com": "X", "twitter.com": "X", "captura.arca": "Capturas" };
+const REDES = { "instagram.com": "Instagram", "facebook.com": "Facebook", "fb.watch": "Facebook", "youtube.com": "YouTube", "youtu.be": "YouTube", "x.com": "X", "twitter.com": "X", "captura.arca": "Capturas", "nota.arca": "Notas" };
 export const fonte = url => {
   try { const h = new URL(url).hostname.replace(/^(www|m|mobile)\./, ""); return REDES[h] ?? h; } catch { return ""; }
 };
@@ -131,3 +131,7 @@ export const ordenar = (links, modo) => {
 // Capturas de ecrã: ficam na tabela como links com este endereço falso; a imagem está na pasta privada "capturas".
 export const CAPTURA = "https://captura.arca/";
 export const eCaptura = url => url.startsWith(CAPTURA);
+// Notas soltas: texto sem link; o mesmo truque do endereço falso.
+export const NOTA = "https://nota.arca/";
+export const eNota = url => url.startsWith(NOTA);
+export const tituloDaNota = (titulo, nota) => titulo || nota.split("\n").find(l => l.trim())?.trim().slice(0, 120) || "Nota";
