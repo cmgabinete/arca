@@ -102,10 +102,12 @@ function mostrar() {
   if (filtro.etiqueta && !ets.has(filtro.etiqueta)) filtro.etiqueta = null;
 
   const item = (nome, n, novo) => {
-    const ativo = ["tema", "plataforma", "etiqueta", "estado"].every(k => filtro[k] === (novo[k] ?? null));
+    const [k, v] = Object.entries(novo)[0] ?? [];
+    const ativo = k ? filtro[k] === v : ["tema", "plataforma", "etiqueta", "estado"].every(c => filtro[c] === null);
     const b = el("button", { className: "filtro" }, el("span", { textContent: nome }), el("span", { className: "n", textContent: n }));
     if (ativo) b.setAttribute("aria-current", "true");
-    b.onclick = () => { selecao?.clear(); filtro = { q: filtro.q, tema: null, plataforma: null, etiqueta: null, estado: null, ...novo }; mostrar(); };
+    // Cada grupo (tema, plataforma, etiqueta, estado) tem um valor; clicar de novo desliga, "Todos" limpa tudo. Grupos diferentes combinam-se.
+    b.onclick = () => { selecao?.clear(); filtro = k ? { ...filtro, [k]: ativo ? null : v } : { q: filtro.q, tema: null, plataforma: null, etiqueta: null, estado: null }; mostrar(); };
     return b;
   };
   const grupo = (nome, itens) => itens.length ? [el("h2", { className: "grupo", textContent: nome }), ...itens] : [];
@@ -117,7 +119,7 @@ function mostrar() {
     ...(links.some(l => l.morto) ? [item("Já não abrem", links.filter(l => l.morto).length, { estado: "morto" })] : []),
     ...(apagados.length ? [item("Apagados", apagados.length, { estado: "apagados" })] : []),
     ...grupo("Temas", [...temas].sort((a, b) => compararTemas(a[0], b[0])).map(([t, n]) => item(t, n, { tema: t }))),
-    ...grupo("Plataformas", ordem(plats).filter(([p]) => p !== "Capturas" && p !== "Notas").map(([p, n]) => item(p, n, { plataforma: p }))),
+    ...grupo("Plataformas", ordem(plats).filter(([p]) => p !== "Notas").map(([p, n]) => item(p, n, { plataforma: p }))),
     ...grupo("Etiquetas", ordem(ets).map(([e, n]) => item("#" + e, n, { etiqueta: e }))));
   if (foco) [...$("nav").querySelectorAll("button")].find(b => b.firstChild.textContent === foco)?.focus();
   $("colecoes").replaceChildren(...[...new Set([...TEMAS, ...temas.keys()])].map(t => el("option", { value: t })));
