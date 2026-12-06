@@ -1,7 +1,7 @@
 // Mudar a versão sempre que se publicar ficheiros novos.
-const CACHE = "arca-28";
+const CACHE = "arca-29";
 const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
-const FICHEIROS = ["./", "estilo.css", "app.js", "logica.js", "config.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", LIB];
+const FICHEIROS = ["./", "estilo.css", "app.js", "vidro.js", "logica.js", "config.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", LIB];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHEIROS.map(f => new Request(f, { cache: "reload" }))))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("arca-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

@@ -268,3 +268,5 @@ h1, #hora, #t-graus { font-variation-settings: "ROND" 100; }
 @keyframes entra { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
 @keyframes letra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #abertura img, #abertura span { animation: none; } }
+/* Brilho de vidro (vidro.js): fica por baixo do texto e dos botões, e não apanha cliques. */
+.vidro { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; border-radius: inherit; }

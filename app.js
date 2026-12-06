@@ -1,3 +1,4 @@
+import "./vidro.js";
 import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics, youtubeId, ordenar, eCaptura, CAPTURA, NOTA, eNota, tituloDaNota, deHoje } from "./logica.js";
 
 const $ = id => document.getElementById(id);

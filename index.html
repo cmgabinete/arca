@@ -42,7 +42,7 @@
 </main>
 
 <div id="app" hidden>
-  <header>
+  <header data-vidro>
     <div class="marca"><img class="logo" src="icon-192.png" alt="" width="36" height="36"><h1>Arca</h1></div>
     <label class="pesquisa"><span class="oculto">Pesquisar ou colar um link</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg><input id="q" type="search" placeholder="Pesquisa ou cola um link" autocomplete="off"></label>
     <button id="b-novo" class="principal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="rotulo">Guardar link</span></button>
@@ -66,7 +66,7 @@
     <div class="ordem"><button id="b-nota" class="discreto">+ Nota</button><button id="b-capturas" class="discreto">+ Capturas</button><input id="f-capturas" type="file" accept="image/*" multiple hidden><button id="b-selecionar" class="discreto">Selecionar</button><label>Ordenar <select id="ordem"><option value="tema">Por tema</option><option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option><option value="az">De A a Z</option></select></label></div>
     <div id="lista"></div>
     <p id="vazio" hidden></p>
-    <div id="barra" role="toolbar" aria-label="Ações nos links selecionados" hidden>
+    <div id="barra" data-vidro role="toolbar" aria-label="Ações nos links selecionados" hidden>
       <span id="n-sel" aria-live="polite"></span>
       <button data-acao="visto">Já vi</button><button data-acao="fixar">Afixar</button><button data-acao="tema">Tema</button><button data-acao="recuperar">Recuperar</button><button data-acao="apagar" class="perigo">Apagar</button>
       <button id="b-fim-sel" class="principal">Concluir</button>
