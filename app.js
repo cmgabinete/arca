@@ -101,10 +101,12 @@ function mostrar() {
   if (filtro.plataforma && !plats.has(filtro.plataforma)) filtro.plataforma = null;
   if (filtro.etiqueta && !ets.has(filtro.etiqueta)) filtro.etiqueta = null;
 
-  const item = (nome, n, novo) => {
+  // Número = quantos links dá clicar neste filtro com os outros que já estão ativos (o "Todos" só mantém a pesquisa).
+  const contar = novo => filtrar(novo.estado === "apagados" ? apagados : links, Object.keys(novo).length ? { ...filtro, ...novo } : { q: filtro.q }).length;
+  const item = (nome, novo) => {
     const [k, v] = Object.entries(novo)[0] ?? [];
     const ativo = k ? filtro[k] === v : ["tema", "plataforma", "etiqueta", "estado"].every(c => filtro[c] === null);
-    const b = el("button", { className: "filtro" }, el("span", { textContent: nome }), el("span", { className: "n", textContent: n }));
+    const b = el("button", { className: "filtro" }, el("span", { textContent: nome }), el("span", { className: "n", textContent: contar(novo) }));
     if (ativo) b.setAttribute("aria-current", "true");
     // Cada grupo (tema, plataforma, etiqueta, estado) tem um valor; clicar de novo desliga, "Todos" limpa tudo. Grupos diferentes combinam-se.
     b.onclick = () => { selecao?.clear(); filtro = k ? { ...filtro, [k]: ativo ? null : v } : { q: filtro.q, tema: null, plataforma: null, etiqueta: null, estado: null }; mostrar(); };
@@ -113,14 +115,14 @@ function mostrar() {
   const grupo = (nome, itens) => itens.length ? [el("h2", { className: "grupo", textContent: nome }), ...itens] : [];
   const foco = document.activeElement?.closest?.("#nav button")?.firstChild.textContent;
   $("nav").replaceChildren(
-    item("Todos", links.length, {}),
-    item("Por ver", links.filter(l => !l.visto).length, { estado: "porVer" }),
-    item("Acrescentados hoje", links.filter(l => deHoje(l.criado_em)).length, { estado: "hoje" }),
-    ...(links.some(l => l.morto) ? [item("Já não abrem", links.filter(l => l.morto).length, { estado: "morto" })] : []),
-    ...(apagados.length ? [item("Apagados", apagados.length, { estado: "apagados" })] : []),
-    ...grupo("Temas", [...temas].sort((a, b) => compararTemas(a[0], b[0])).map(([t, n]) => item(t, n, { tema: t }))),
-    ...grupo("Plataformas", ordem(plats).filter(([p]) => p !== "Notas").map(([p, n]) => item(p, n, { plataforma: p }))),
-    ...grupo("Etiquetas", ordem(ets).map(([e, n]) => item("#" + e, n, { etiqueta: e }))));
+    item("Todos", {}),
+    item("Por ver", { estado: "porVer" }),
+    item("Acrescentados hoje", { estado: "hoje" }),
+    ...(links.some(l => l.morto) ? [item("Já não abrem", { estado: "morto" })] : []),
+    ...(apagados.length ? [item("Apagados", { estado: "apagados" })] : []),
+    ...grupo("Temas", [...temas.keys()].sort((a, b) => compararTemas(a, b)).map(t => item(t, { tema: t }))),
+    ...grupo("Plataformas", ordem(plats).filter(([p]) => p !== "Notas").map(([p]) => item(p, { plataforma: p }))),
+    ...grupo("Etiquetas", ordem(ets).map(([e]) => item("#" + e, { etiqueta: e }))));
   if (foco) [...$("nav").querySelectorAll("button")].find(b => b.firstChild.textContent === foco)?.focus();
   $("colecoes").replaceChildren(...[...new Set([...TEMAS, ...temas.keys()])].map(t => el("option", { value: t })));
 
