@@ -64,6 +64,8 @@ export const agrupar = links => [...links.reduce((m, l) => { const t = tema(l); 
   .sort((a, b) => compararTemas(a[0], b[0]))
   .map(([t, ls]) => [t, ls.sort((a, b) => (plataforma(a.url) === "Outros sites") - (plataforma(b.url) === "Outros sites") || plataforma(a.url).localeCompare(plataforma(b.url), "pt"))]);
 
+export const deHoje = d => new Date(d).toDateString() === new Date().toDateString(); // dia local, não UTC
+
 // null = sem filtro
 export const filtrar = (links, { q = "", tema: t = null, plataforma: p = null, etiqueta = null, estado = null }) => {
   const palavras = simples(q).split(/\s+/).filter(Boolean);
@@ -71,7 +73,7 @@ export const filtrar = (links, { q = "", tema: t = null, plataforma: p = null, e
     if (t !== null && tema(l) !== t) return false;
     if (p !== null && plataforma(l.url) !== p) return false;
     if (etiqueta !== null && !l.etiquetas.includes(etiqueta)) return false;
-    if ((estado === "porVer" && l.visto) || (estado === "morto" && !l.morto)) return false;
+    if ((estado === "porVer" && l.visto) || (estado === "morto" && !l.morto) || (estado === "hoje" && !deHoje(l.criado_em))) return false;
     const tudo = simples([l.titulo, l.url, l.nota, tema(l), fonte(l.url), ...l.etiquetas].join(" "));
     return palavras.every(p => tudo.includes(p));
   });

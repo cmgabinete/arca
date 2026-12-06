@@ -162,7 +162,8 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .editar:focus-visible { outline-offset: -4px; }
 .editar svg { width: 16px; height: 16px; }
 .lembrar { right: 40px; }
-.fixar { right: 78px; }
+.fixar { right: 40px; }
+.partilha { right: 78px; }
 #lista li.fixo .fixar { opacity: 1; color: var(--sobre); }
 #lista li.fixo .fixar, #lista li.fixo .fixar:hover { background: var(--marca) content-box; }
 .fixo .fixar svg { fill: currentColor; }

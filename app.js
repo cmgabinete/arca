@@ -1,4 +1,4 @@
-import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics, youtubeId, ordenar, eCaptura, CAPTURA, NOTA, eNota, tituloDaNota } from "./logica.js";
+import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics, youtubeId, ordenar, eCaptura, CAPTURA, NOTA, eNota, tituloDaNota, deHoje } from "./logica.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
@@ -113,6 +113,7 @@ function mostrar() {
   $("nav").replaceChildren(
     item("Todos", links.length, {}),
     item("Por ver", links.filter(l => !l.visto).length, { estado: "porVer" }),
+    item("Acrescentados hoje", links.filter(l => deHoje(l.criado_em)).length, { estado: "hoje" }),
     ...(links.some(l => l.morto) ? [item("Já não abrem", links.filter(l => l.morto).length, { estado: "morto" })] : []),
     ...(apagados.length ? [item("Apagados", apagados.length, { estado: "apagados" })] : []),
     ...grupo("Temas", [...temas].sort((a, b) => compararTemas(a[0], b[0])).map(([t, n]) => item(t, n, { tema: t }))),
@@ -137,7 +138,7 @@ function mostrar() {
 const RECUPERAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg>';
 const CRUZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const ESTRELA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
-const SINO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>';
+const PARTILHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
 const LAPIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>';
 const secao = (n, ...filhos) => { const s = el("section", {}, ...filhos); s.style.setProperty("--n", n); return s; };
 function capaDe(l, texto) {
@@ -204,12 +205,12 @@ function linha(l) {
   const editar = el("button", { className: "icone editar", title: "Editar", innerHTML: LAPIS, onclick: () => abrirLink(l) });
   editar.dataset.editar = l.id;
   editar.setAttribute("aria-label", "Editar " + nome);
-  const sino = el("button", { className: "icone editar lembrar", title: "Lembrar-me", innerHTML: SINO, onclick: () => abrirLembrete(l, nome) });
-  sino.setAttribute("aria-label", "Lembrar-me de " + nome);
   const fixar = el("button", { className: "icone editar fixar", title: l.fixo ? "Desafixar" : "Afixar no topo", innerHTML: ESTRELA, onclick: () => juntar({ t: "upd", id: l.id, dados: { fixo: !l.fixo } }) });
   fixar.setAttribute("aria-label", (l.fixo ? "Desafixar " : "Afixar ") + nome);
   fixar.setAttribute("aria-pressed", !!l.fixo);
-  const li = el("li", {}, abrir, fixar, sino, editar);
+  const part = el("button", { className: "icone editar partilha", title: "Partilhar", innerHTML: PARTILHA, onclick: () => partilhar(l) });
+  part.setAttribute("aria-label", "Partilhar " + nome);
+  const li = el("li", {}, abrir, part, fixar, editar);
   li.classList.toggle("visto", !!l.visto && !eNota(l.url)); // numa nota, "visto" não quer dizer nada
   li.classList.toggle("fixo", !!l.fixo);
   li.classList.toggle("sel", !!selecao?.has(l.id));
@@ -225,7 +226,7 @@ function abrirLink(l = null, inicial = {}, solta = !!l && eNota(l.url)) {
   f.url.value = d.url ?? ""; f.url.readOnly = !!l;
   f.titulo.value = d.titulo ?? ""; f.colecao.value = d.colecao; f.etiquetas.value = d.etiquetas.join(", "); f.nota.value = d.nota ?? ""; f.visto.checked = !!d.visto;
   $("erro-link").textContent = "";
-  $("b-apagar").hidden = $("b-partilhar").hidden = !l;
+  $("b-apagar").hidden = $("b-lembrar").hidden = !l;
   $("d-link").showModal();
   if (d.url && !l) $("f-link").querySelector(".principal").focus();
   if (solta && !l) f.nota.focus();
@@ -255,6 +256,10 @@ $("f-link").onsubmit = ev => {
     juntar({ t: "ins", id, dados: { id, user_id: utilizador, url, imagem: "", criado_em: new Date().toISOString(), ...dados } });
   }
   $("d-link").close();
+};
+$("b-lembrar").onclick = () => {
+  $("d-link").close();
+  abrirLembrete(aEditar, aEditar.titulo || aEditar.url.replace(/^https?:\/\/(www\.)?/, ""));
 };
 $("b-apagar").onclick = () => {
   juntar({ t: "upd", id: aEditar.id, dados: { apagado_em: new Date().toISOString(), fixo: false } });
@@ -488,25 +493,25 @@ $("b-verificar").onclick = async () => {
 };
 
 // ---------- partilhar ----------
-$("b-partilhar").onclick = async () => {
-  const url = aEditar?.url ?? "", titulo = $("f-link").elements.titulo.value.trim() || url;
+async function partilhar(l) {
+  const url = l.url, titulo = l.titulo || url;
   if (eNota(url)) { // partilha o texto da nota
-    const texto = $("f-link").elements.nota.value.trim() || titulo;
+    const texto = l.nota?.trim() || titulo;
     if (navigator.share) return navigator.share({ title: titulo, text: texto }).catch(() => {});
     await navigator.clipboard.writeText(texto);
-    return $("erro-link").textContent = "Nota copiada.";
+    return $("estado").textContent = "Nota copiada.";
   }
   if (eCaptura(url)) { // partilha a própria imagem
-    const src = assinadas.get(aEditar.id);
-    if (!src) return;
+    const src = assinadas.get(l.id);
+    if (!src) return $("estado").textContent = "A imagem ainda não carregou.";
     const f = new File([await (await fetch(src)).blob()], "captura.jpg", { type: "image/jpeg" });
     if (navigator.canShare?.({ files: [f] })) return navigator.share({ files: [f], title: titulo }).catch(() => {});
     return el("a", { href: src, download: "captura.jpg" }).click();
   }
   if (navigator.share) return navigator.share({ title: titulo, url }).catch(() => {});
   await navigator.clipboard.writeText(url);
-  $("erro-link").textContent = "Link copiado.";
-};
+  $("estado").textContent = "Link copiado.";
+}
 
 // ---------- ordem da lista ----------
 $("ordem").value = ler("ordem", "tema");
