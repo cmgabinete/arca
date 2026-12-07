@@ -88,11 +88,9 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .ficha .corpo { padding: 0; gap: 2px; }
 .ficha .corpo strong { font-size: .9rem; -webkit-line-clamp: 1; }
 .ficha .meta { font-size: .8125rem; }
-/* Painel: tempo à esquerda, calendário à direita. O relógio só aparece no ecrã de relógio. */
-#painel { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 400px); justify-content: start; gap: 16px; margin-bottom: 28px; }
-#painel .relogio { display: none; }
-#tempo { grid-column: 1; }
-#painel .cal { grid-column: 2; }
+/* Painel: relógio, tempo e calendário lado a lado; no telemóvel ficam uns por baixo dos outros. */
+#painel { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 340px) minmax(0, 400px); justify-content: start; gap: 16px; margin-bottom: 28px; }
+#painel .relogio { align-self: start; }
 /* Calendário */
 .cal-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 #agenda-mes { font-size: .95rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fraco); }
@@ -123,7 +121,6 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 #data::first-letter { text-transform: uppercase; }
 /* Tempo */
 #tempo { display: grid; gap: 14px; align-content: space-between; }
-#tempo #b-ecra { position: absolute; top: 14px; right: 14px; }
 .t-topo { display: flex; align-items: center; gap: 20px; }
 .t-topo div { display: grid; gap: 4px; }
 #t-graus { font: 900 3.2rem/1 Doto, var(--titulo); letter-spacing: .02em; }
@@ -315,10 +312,8 @@ h1, #hora, #t-graus { font-variation-settings: "ROND" 100; }
 /* Brilho de vidro (vidro.js): fica por baixo do texto e dos botões, e não apanha cliques. */
 .vidro { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; border-radius: inherit; }
 /* Painel no telemóvel e no ecrã de relógio (fica no fim para vencer as regras do painel acima). */
-@media (max-width: 760px) { #tempo, #painel .cal { grid-column: auto; } }
 .ecra #painel .relogio { display: block; }
 .ecra #painel .cal { display: none; }
-.ecra #tempo { grid-column: auto; }
 /* Calendário: botão para adicionar e eventos sem link */
 .cal-novo { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 12px; min-height: 40px; border-radius: 14px; }
 .cal-novo svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
