@@ -56,11 +56,9 @@
       <button id="b-novo-ecra" class="icone" title="Guardar link" aria-label="Guardar link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="b-sair-ecra" class="icone" title="Sair" aria-label="Sair do ecrã de relógio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <section id="tempo" class="widget" aria-label="Meteorologia" hidden>
-        <div class="t-topo"><i id="t-orb" class="orb"></i><div><strong id="t-graus"></strong><span id="t-desc"></span></div></div>
-        <div class="t-linha"><span id="t-sens"></span><span id="t-vento"></span></div>
-        <div class="t-sol"><div><strong id="t-nascer"></strong><span>Nascer do sol</span></div><div><strong id="t-por"></strong><span>Pôr do sol</span></div></div>
-        <div class="t-minmax"><span id="t-min"></span><div class="t-barra"><i id="t-agora"></i></div><span id="t-max"></span></div>
-        <p class="t-legenda">Mínima / Máxima</p>
+        <i id="t-orb" class="orb"></i>
+        <div><p><strong id="t-graus"></strong> <span id="t-desc"></span></p><p id="t-extra" class="meta"></p></div>
+        <ul id="t-dias"></ul>
       </section>
       <section class="widget cal" aria-label="Calendário">
         <div class="cal-cab"><p id="agenda-mes"></p><div><button id="ag-ant" class="icone discreto" aria-label="Mês anterior">‹</button><button id="ag-seg" class="icone discreto" aria-label="Mês seguinte">›</button></div></div>

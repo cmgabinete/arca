@@ -88,9 +88,9 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .ficha .corpo { padding: 0; gap: 2px; }
 .ficha .corpo strong { font-size: .9rem; -webkit-line-clamp: 1; }
 .ficha .meta { font-size: .8125rem; }
-/* Painel: relógio, tempo e calendário lado a lado; no telemóvel ficam uns por baixo dos outros. */
-#painel { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 340px) minmax(0, 400px); justify-content: start; gap: 16px; margin-bottom: 28px; }
-#painel .relogio { align-self: start; }
+#painel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 20px; margin-bottom: 28px; }
+/* Calendário numa linha própria, por baixo do relógio e do tempo, com largura limitada no PC. */
+#painel .cal { grid-column: 1 / -1; justify-self: start; width: min(100%, 420px); }
 /* Calendário */
 .cal-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 #agenda-mes { font-size: .95rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fraco); }
@@ -119,21 +119,10 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 #hora { font: 900 clamp(3.2rem, 6vw, 4.6rem)/1 Doto, var(--titulo); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 #data { margin-top: 10px; color: var(--fraco); }
 #data::first-letter { text-transform: uppercase; }
-/* Tempo */
-#tempo { display: grid; gap: 14px; align-content: space-between; }
-.t-topo { display: flex; align-items: center; gap: 20px; }
-.t-topo div { display: grid; gap: 4px; }
-#t-graus { font: 900 3.2rem/1 Doto, var(--titulo); letter-spacing: .02em; }
-#t-desc { color: var(--marca); font-weight: 600; }
-.t-linha { display: flex; justify-content: space-between; gap: 10px; color: var(--fraco); font-size: .875rem; }
-.t-sol { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.t-sol div { display: grid; gap: 2px; justify-items: center; padding: 10px; border-radius: 14px; background: var(--campo); }
-.t-sol strong { font-variant-numeric: tabular-nums; }
-.t-sol span { color: var(--fraco); font-size: .75rem; }
-.t-minmax { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; font-size: .875rem; }
-.t-barra { position: relative; flex: 1; height: 6px; border-radius: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--marca) 35%, transparent), var(--marca)); }
-.t-barra i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--texto); box-shadow: 0 0 0 3px var(--folha); }
-.t-legenda { margin-top: -8px; text-align: center; color: var(--fraco); font-size: .75rem; }
+#tempo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 18px; align-items: center; }
+#t-graus { font: 900 2.9rem/1 Doto, var(--titulo); letter-spacing: .02em; margin-right: 6px; }
+#t-desc { font-weight: 600; }
+#t-extra { margin-top: 6px; }
 #t-dias { grid-column: 1 / -1; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
 #t-dias li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 14px; background: color-mix(in srgb, transparent, var(--texto) 7%); font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #t-dias span:first-child { color: var(--fraco); text-transform: capitalize; }
