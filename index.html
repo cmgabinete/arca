@@ -60,6 +60,8 @@
         <div><p><strong id="t-graus"></strong> <span id="t-desc"></span></p><p id="t-extra" class="meta"></p></div>
         <ul id="t-dias"></ul>
       </section>
+      <section class="widget" aria-label="Por ver"><p class="rotulo">Por ver</p><p class="numero" id="n-ver">0</p><p class="meta">links guardados ainda sem ver</p></section>
+      <section class="widget widget-largo" aria-label="Guardados recentemente"><p class="rotulo">Guardados recentemente</p><ul id="recentes"></ul></section>
     </div>
     <div id="roda" aria-hidden="true" hidden></div>
     <div class="ordem"><button id="b-nota" class="discreto">+ Nota</button><button id="b-capturas" class="discreto">+ Capturas</button><input id="f-capturas" type="file" accept="image/*" multiple hidden><button id="b-selecionar" class="discreto">Selecionar</button><label>Ordenar <select id="ordem"><option value="tema">Por tema</option><option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option><option value="az">De A a Z</option></select></label></div>
@@ -121,6 +123,7 @@
   <p class="erro" id="erro-def" role="alert"></p>
   <h3>Cor de destaque</h3>
   <div class="cores" role="radiogroup" aria-label="Cor de destaque">
+    <label><input type="radio" name="cor" value="#ff7a1a"><span style="--c:#ff7a1a"></span>Laranja</label>
     <label><input type="radio" name="cor" value="#22d3ee"><span style="--c:#22d3ee"></span>Ciano</label>
     <label><input type="radio" name="cor" value="#60a5fa"><span style="--c:#60a5fa"></span>Azul</label>
     <label><input type="radio" name="cor" value="#a78bfa"><span style="--c:#a78bfa"></span>Roxo</label>

@@ -130,6 +130,8 @@ function mostrar() {
   rodar(links.filter(l => !eCaptura(l.url) && !eNota(l.url)));
   assinarFaltam(links.concat(apagados));
   $("painel").hidden = !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
+  $("n-ver").textContent = links.filter(l => !l.visto).length;
+  $("recentes").replaceChildren(...ordenar(links.filter(l => !eNota(l.url)), "recentes").slice(0, 4).map(l => el("li", {}, el("a", { href: l.url, target: "_blank", rel: "noopener noreferrer", textContent: l.titulo || fonte(l.url) }))));
   const visiveis = ordenar(filtrar(filtro.estado === "apagados" ? apagados : links, filtro), $("ordem").value);
   const editarFoco = document.activeElement?.dataset?.editar;
   const fixos = visiveis.filter(l => l.fixo);
@@ -542,9 +544,8 @@ document.addEventListener("visibilitychange", async () => { if (!document.hidden
 
 // ---------- cor de destaque ----------
 const pintar = cor => { document.documentElement.style.setProperty("--destaque", cor); gravar("cor", cor); };
-pintar(ler("cor", "#22d3ee"));
-document.querySelectorAll("input[name=cor]").forEach(r => { r.checked = r.value === ler("cor", "#22d3ee"); r.onchange = () => pintar(r.value); });
-
+pintar(ler("cor", "#ff7a1a"));
+document.querySelectorAll("input[name=cor]").forEach(r => { r.checked = r.value === ler("cor", "#ff7a1a"); r.onchange = () => pintar(r.value); });
 // ---------- selecionar vários ----------
 function selecionar(ligar) {
   selecao = ligar ? new Set() : null;
