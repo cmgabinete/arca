@@ -202,6 +202,7 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .lembrar { right: 40px; }
 .fixar { right: 40px; }
 .partilha { right: 78px; }
+.descarregar { right: 116px; }
 #lista li.fixo .fixar { opacity: 1; color: var(--sobre); }
 #lista li.fixo .fixar, #lista li.fixo .fixar:hover { background: var(--marca) content-box; }
 .fixo .fixar svg { fill: currentColor; }

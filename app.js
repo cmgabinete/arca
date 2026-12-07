@@ -124,6 +124,8 @@ addEventListener("pointerup", () => {
   if (JSON.stringify(t) !== JSON.stringify(ler("tamanhos", {}))) gravar("tamanhos", t);
 });
 $("b-tamanhos").onclick = () => { gravar("tamanhos", {}); cartoes().forEach(w => w.style.width = w.style.height = ""); };
+$("c-descarregar").checked = ler("descarregar", false); // guardado só neste aparelho
+$("c-descarregar").onchange = ev => { gravar("descarregar", ev.target.checked); mostrar(); };
 
 // "Abrir Calendário" abre a app Calendário; só existe no iPhone e no iPad.
 $("ag-abrir").hidden = !(/iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
@@ -184,7 +186,8 @@ const RECUPERAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 
 const CRUZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const ESTRELA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
 const PARTILHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
-const LAPIS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>';
+const DESCARREGAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
+const LAPIS ='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>';
 const secao = (n, ...filhos) => { const s = el("section", {}, ...filhos); s.style.setProperty("--n", n); return s; };
 function capaDe(l, texto) {
   const capa = el("span", { className: "capa" });
@@ -294,6 +297,12 @@ function linha(l) {
   const part = el("button", { className: "icone editar partilha", title: "Partilhar", innerHTML: PARTILHA, onclick: () => partilhar(l) });
   part.setAttribute("aria-label", "Partilhar " + nome);
   const li = el("li", {}, abrir, part, fixar, editar);
+  if (ler("descarregar", false) && ["YouTube", "Instagram", "Facebook", "X"].includes(plataforma(l.url))) {
+    // O programa do PC (pasta pc\) responde a "arca-dl:"; o browser pergunta antes de o abrir.
+    const desc = el("button", { className: "icone editar descarregar", title: "Descarregar vídeo", innerHTML: DESCARREGAR, onclick: () => location.href = "arca-dl:" + encodeURIComponent(l.url) });
+    desc.setAttribute("aria-label", "Descarregar vídeo " + nome);
+    li.insertBefore(desc, part);
+  }
   li.classList.toggle("visto", !!l.visto && !eNota(l.url)); // numa nota, "visto" não quer dizer nada
   li.classList.toggle("fixo", !!l.fixo);
   li.classList.toggle("sel", !!selecao?.has(l.id));
