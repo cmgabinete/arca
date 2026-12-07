@@ -544,8 +544,17 @@ document.addEventListener("visibilitychange", async () => { if (!document.hidden
 
 // ---------- cor de destaque ----------
 const pintar = cor => { document.documentElement.style.setProperty("--destaque", cor); gravar("cor", cor); };
-pintar(ler("cor", "#ff7a1a"));
-document.querySelectorAll("input[name=cor]").forEach(r => { r.checked = r.value === ler("cor", "#ff7a1a"); r.onchange = () => pintar(r.value); });
+// Tema: Azul (o original, segue o sistema) ou Cinza (escuro com destaque laranja). Mudar de tema muda também a cor de destaque, que depois pode ser alterada.
+const CORES_TEMA = { azul: "#22d3ee", cinza: "#ff7a1a" };
+const aplicarTema = t => { if (t === "cinza") document.documentElement.dataset.tema = "cinza"; else delete document.documentElement.dataset.tema; };
+const temaAtual = ler("tema", "azul");
+aplicarTema(temaAtual);
+pintar(ler("cor", CORES_TEMA[temaAtual]));
+document.querySelectorAll("input[name=tema]").forEach(r => {
+  r.checked = r.value === temaAtual;
+  r.onchange = () => { gravar("tema", r.value); aplicarTema(r.value); pintar(CORES_TEMA[r.value]); document.querySelectorAll("input[name=cor]").forEach(c => c.checked = c.value === ler("cor", CORES_TEMA[r.value])); };
+});
+document.querySelectorAll("input[name=cor]").forEach(r => { r.checked = r.value === ler("cor", CORES_TEMA[temaAtual]); r.onchange = () => pintar(r.value); });
 // ---------- selecionar vários ----------
 function selecionar(ligar) {
   selecao = ligar ? new Set() : null;

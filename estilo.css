@@ -2,9 +2,13 @@
   --vidro: linear-gradient(160deg, rgb(255 255 255 / .85), rgb(255 255 255 / .55)); --aro: rgb(255 255 255 / .95);
   --brilhos: radial-gradient(60vmax 50vmax at 5% 0%, rgb(34 211 238 / .28), transparent 70%), radial-gradient(55vmax 45vmax at 100% 35%, rgb(139 92 246 / .22), transparent 70%), radial-gradient(50vmax 40vmax at 40% 105%, rgb(255 43 214 / .12), transparent 70%);
   --ease: cubic-bezier(.2, 0, 0, 1); --letra: "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", sans-serif; --titulo: "Segoe UI Variable Display", system-ui, -apple-system, "Segoe UI", sans-serif; }
-@media (prefers-color-scheme: dark) { :root { --faixa: #111114; --busca: #1c1c21; --acao: var(--destaque); --acao-t: #120a02; --fundo: #0c0c0e; --folha: #17171a; --campo: #1d1d21; --texto: #f4f4f5; --fraco: #8b8b94; --linha: #2a2a30; --foco: var(--destaque); --perigo: #ffa29a; --sombra: 0 24px 60px rgb(0 5 25 / .6); --capa-l: .5; --capa-c: .15; --capa-t: .97;
+@media (prefers-color-scheme: dark) { :root { --faixa: #0f1f4d; --busca: #1c3170; --acao: var(--destaque); --acao-t: #04202a; --fundo: #0a1636; --folha: #142659; --campo: #1f3676; --texto: #f5f5ff; --fraco: #b3c3ec; --linha: #2c4589; --foco: var(--destaque); --perigo: #ffa29a; --sombra: 0 24px 60px rgb(0 5 25 / .6); --capa-l: .5; --capa-c: .15; --capa-t: .97;
   --vidro: linear-gradient(160deg, rgb(255 255 255 / .13), rgb(255 255 255 / .04)); --aro: rgb(255 255 255 / .16);
-  --brilhos: radial-gradient(60vmax 50vmax at 5% 0%, rgb(255 122 26 / .12), transparent 70%); } }
+  --brilhos: radial-gradient(60vmax 50vmax at 5% 0%, rgb(34 211 238 / .2), transparent 70%), radial-gradient(55vmax 45vmax at 100% 35%, rgb(139 92 246 / .3), transparent 70%), radial-gradient(50vmax 40vmax at 40% 105%, rgb(255 43 214 / .14), transparent 70%); } }
+/* Tema Cinza (Definições > Tema): escuro, cartões cinzentos e destaque laranja. Vale em qualquer sistema. */
+:root[data-tema="cinza"] { --faixa: #111114; --busca: #1c1c21; --acao: var(--destaque); --acao-t: #120a02; --fundo: #0c0c0e; --folha: #17171a; --campo: #1d1d21; --texto: #f4f4f5; --fraco: #8b8b94; --linha: #2a2a30; --foco: var(--destaque); --perigo: #ffa29a; --sombra: 0 24px 60px rgb(0 5 25 / .6); --capa-l: .5; --capa-c: .15; --capa-t: .97;
+  --vidro: linear-gradient(160deg, rgb(255 255 255 / .13), rgb(255 255 255 / .04)); --aro: rgb(255 255 255 / .16);
+  --brilhos: radial-gradient(60vmax 50vmax at 5% 0%, rgb(255 122 26 / .12), transparent 70%); }
 /* Doto (SIL OFL, licença em doto-OFL.txt): letra de pontos, só para números grandes e para o nome. */
 @font-face { font-family: Doto; src: url(doto.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 * { box-sizing: border-box; }
