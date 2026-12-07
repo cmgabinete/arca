@@ -92,9 +92,12 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 #painel .widget-largo { grid-column: 2; }
 #painel .rotulo { color: var(--fraco); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
 #painel .numero { font-size: 2.4rem; font-weight: 600; line-height: 1; color: var(--marca); }
-#recentes { display: grid; gap: 4px; }
-#recentes a { display: block; padding: 8px 10px; margin: 0 -10px; border-radius: 14px; color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#recentes a:hover { background: var(--campo); }
+#agenda { display: grid; gap: 4px; }
+#agenda li { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+#agenda .hora { flex: none; min-width: 9.5em; color: var(--marca); font-size: .9rem; font-weight: 600; }
+#agenda a { display: block; min-width: 0; padding: 8px 10px; margin: 0 -10px; border-radius: 14px; color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+#agenda a:hover { background: var(--campo); }
+#painel #agenda-vazia:not([hidden]) { margin-top: 6px; }
 .widget { position: relative; padding: 24px 26px 22px; border-radius: 26px; background: var(--folha); box-shadow: inset 0 0 0 1px var(--aro); }
 #hora { font: 900 clamp(3.2rem, 6vw, 4.6rem)/1 Doto, var(--titulo); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 #data { margin-top: 10px; color: var(--fraco); }

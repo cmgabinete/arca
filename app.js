@@ -130,8 +130,12 @@ function mostrar() {
   rodar(links.filter(l => !eCaptura(l.url) && !eNota(l.url)));
   assinarFaltam(links.concat(apagados));
   $("painel").hidden = !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
-  $("n-ver").textContent = links.filter(l => !l.visto).length;
-  $("recentes").replaceChildren(...ordenar(links.filter(l => !eNota(l.url)), "recentes").slice(0, 4).map(l => el("li", {}, el("a", { href: l.url, target: "_blank", rel: "noopener noreferrer", textContent: l.titulo || fonte(l.url) }))));
+  // Agenda: lembretes de hoje e de amanhã, com o link que os originou.
+  const inicioHoje = new Date(); inicioHoje.setHours(0, 0, 0, 0);
+  const fimAmanha = new Date(inicioHoje.getTime() + 2 * 864e5);
+  const agenda = links.filter(l => l.lembrete_em && new Date(l.lembrete_em) >= inicioHoje && new Date(l.lembrete_em) < fimAmanha).sort((a, b) => a.lembrete_em.localeCompare(b.lembrete_em));
+  $("agenda-vazia").hidden = agenda.length > 0;
+  $("agenda").replaceChildren(...agenda.map(l => el("li", {}, el("span", { className: "hora", textContent: new Date(l.lembrete_em).toLocaleString("pt-PT", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) }), el("a", { href: l.url, target: "_blank", rel: "noopener noreferrer", textContent: l.titulo || fonte(l.url) }))));
   const visiveis = ordenar(filtrar(filtro.estado === "apagados" ? apagados : links, filtro), $("ordem").value);
   const editarFoco = document.activeElement?.dataset?.editar;
   const fixos = visiveis.filter(l => l.fixo);
@@ -460,6 +464,7 @@ $("f-lembrar").onsubmit = ev => {
   if (isNaN(inicio)) return $("erro-lembrar").textContent = "Escolhe o dia e a hora.";
   const { l, nome } = aLembrar;
   const f = new File([ics({ uid: l.id + "-" + inicio.getTime(), titulo: nome, url: l.url, nota: l.nota, inicio })], "lembrete.ics", { type: "text/calendar" });
+  juntar({ t: "upd", id: l.id, dados: { lembrete_em: inicio.toISOString() } }); // guarda a data para a Agenda do ecrã inicial
   const href = URL.createObjectURL(f);
   // No iPhone e no iPad abrir o ficheiro mostra "Adicionar ao Calendário"; no PC descarrega e abre no calendário.
   if (matchMedia("(pointer: coarse)").matches) location.href = href;
