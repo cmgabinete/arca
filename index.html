@@ -69,6 +69,7 @@
         <div id="agenda-dias" class="cal-dias"></div>
         <ul id="agenda-lista"></ul>
         <p class="meta" id="agenda-vazia" hidden></p>
+        <button id="ag-novo" type="button" class="discreto cal-novo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button>
         <a id="ag-abrir" class="botao cal-abrir" href="calshow://" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Abrir Calendário</a>
       </section>
     </div>
@@ -99,6 +100,17 @@
     <label>Quando <input id="quando" type="datetime-local" required></label>
     <p class="erro" id="erro-lembrar" role="alert"></p>
     <div class="botoes"><button type="button" class="discreto" data-fechar>Cancelar</button><button class="principal">Adicionar ao calendário</button></div>
+  </form>
+</dialog>
+<dialog id="d-evento" aria-labelledby="t-evento">
+  <form id="f-evento">
+    <h2 id="t-evento">Adicionar ao calendário</h2>
+    <label>Título <input name="titulo" maxlength="300" required autocomplete="off"></label>
+    <div class="par"><label>Dia <input name="dia" type="date" required></label><label>Hora <input name="hora" type="time" required></label></div>
+    <label>Link, se quiseres <input name="url" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="https://"></label>
+    <label class="marcar"><input type="checkbox" name="aparelho" checked> Pôr também no calendário do telemóvel ou do PC</label>
+    <p class="erro" id="erro-evento" role="alert"></p>
+    <div class="botoes"><button type="button" class="discreto" data-fechar>Cancelar</button><button class="principal">Adicionar</button></div>
   </form>
 </dialog>
 <dialog id="d-link" aria-labelledby="t-link">

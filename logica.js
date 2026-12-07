@@ -108,7 +108,7 @@ export const ics = ({ uid, titulo, url, nota = "", inicio, agora = new Date() })
   const fim = new Date(inicio.getTime() + 15 * 60e3);
   const dobrar = l => l.match(/.{1,73}/gu).join("\r\n "); // linhas curtas, como pede o formato
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Arca//PT", "BEGIN:VEVENT", `UID:${uid}@arca`, `DTSTAMP:${agora.toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
-    `DTSTART:${local(inicio)}`, `DTEND:${local(fim)}`, `SUMMARY:${txt("Arca: " + titulo)}`, `URL:${url}`, `DESCRIPTION:${txt([url, nota].filter(Boolean).join("\n\n"))}`,
+    `DTSTART:${local(inicio)}`, `DTEND:${local(fim)}`, `SUMMARY:${txt("Arca: " + titulo)}`, ...(url ? [`URL:${url}`] : []), `DESCRIPTION:${txt([url, nota].filter(Boolean).join("\n\n"))}`,
     "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${txt(titulo)}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].map(dobrar).join("\r\n") + "\r\n";
 };
 

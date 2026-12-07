@@ -110,7 +110,7 @@ function agendaRender(links) {
   });
   $("agenda-dias").replaceChildren(...celulas);
   const dia = porDia.get(diaChave(diaAg)) ?? [];
-  $("agenda-lista").replaceChildren(...dia.sort((a, b) => a.lembrete_em.localeCompare(b.lembrete_em)).map(l => el("li", {}, el("span", { className: "hora", textContent: new Date(l.lembrete_em).toLocaleString("pt-PT", { hour: "2-digit", minute: "2-digit" }) }), el("a", { href: l.url, target: "_blank", rel: "noopener noreferrer", textContent: l.titulo || fonte(l.url) }))));
+  $("agenda-lista").replaceChildren(...dia.sort((a, b) => a.lembrete_em.localeCompare(b.lembrete_em)).map(l => el("li", {}, el("span", { className: "hora", textContent: new Date(l.lembrete_em).toLocaleString("pt-PT", { hour: "2-digit", minute: "2-digit" }) }), eNota(l.url) ? el("span", { className: "evento", textContent: l.titulo || "Evento" }) : el("a", { href: l.url, target: "_blank", rel: "noopener noreferrer", textContent: l.titulo || fonte(l.url) }))));
   $("agenda-vazia").textContent = dia.length ? "" : `Sem lembretes em ${diaAg.toLocaleDateString("pt-PT", { day: "numeric", month: "long" })}.`;
   $("agenda-vazia").hidden = dia.length > 0;
 }
@@ -491,14 +491,48 @@ $("f-lembrar").onsubmit = ev => {
   const inicio = new Date($("quando").value);
   if (isNaN(inicio)) return $("erro-lembrar").textContent = "Escolhe o dia e a hora.";
   const { l, nome } = aLembrar;
-  const f = new File([ics({ uid: l.id + "-" + inicio.getTime(), titulo: nome, url: l.url, nota: l.nota, inicio })], "lembrete.ics", { type: "text/calendar" });
-  juntar({ t: "upd", id: l.id, dados: { lembrete_em: inicio.toISOString() } }); // guarda a data para a Agenda do ecrã inicial
-  const href = URL.createObjectURL(f);
-  // No iPhone e no iPad abrir o ficheiro mostra "Adicionar ao Calendário"; no PC descarrega e abre no calendário.
+  juntar({ t: "upd", id: l.id, dados: { lembrete_em: inicio.toISOString() } }); // guarda a data para o calendário do ecrã inicial
+  abrirIcs({ uid: l.id + "-" + inicio.getTime(), titulo: nome, url: l.url, nota: l.nota, inicio });
+  $("d-lembrar").close();
+};
+// No iPhone e no iPad abrir o ficheiro mostra "Adicionar ao Calendário"; no PC descarrega e abre no calendário.
+function abrirIcs(evento) {
+  const href = URL.createObjectURL(new File([ics(evento)], "lembrete.ics", { type: "text/calendar" }));
   if (matchMedia("(pointer: coarse)").matches) location.href = href;
   else el("a", { href, download: "lembrete.ics" }).click();
   setTimeout(() => URL.revokeObjectURL(href), 60e3);
-  $("d-lembrar").close();
+}
+
+// ---------- adicionar ao calendário a partir do ecrã inicial ----------
+// Com link: guarda o link (ou marca o que já existe). Sem link: fica como nota no tema "Agenda".
+$("ag-novo").onclick = () => {
+  const f = $("f-evento").elements, d = diaAg, dois = n => String(n).padStart(2, "0");
+  $("f-evento").reset();
+  f.dia.value = `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
+  f.hora.value = "09:00";
+  $("erro-evento").textContent = "";
+  $("d-evento").showModal();
+  f.titulo.focus();
+};
+$("f-evento").onsubmit = ev => {
+  ev.preventDefault();
+  const f = ev.target.elements, titulo = f.titulo.value.trim(), inicio = new Date(`${f.dia.value}T${f.hora.value}`);
+  const erro = t => { $("erro-evento").textContent = t; };
+  if (!titulo) return erro("Escreve um título.");
+  if (isNaN(inicio)) return erro("Escolhe o dia e a hora.");
+  const escrito = f.url.value.trim();
+  const url = escrito ? extrairUrl(/^\S+\.\S+$/.test(escrito) && !/^[a-z]+:/i.test(escrito) ? "https://" + escrito : escrito) : "";
+  if (escrito && (!url || url.length > 2000)) return erro("Isto não parece um link. Cola o endereço completo, a começar por https://, ou deixa em branco.");
+  const lembrete_em = inicio.toISOString(), agora = new Date().toISOString();
+  const existente = url && todos().find(l => l.url === url);
+  const id = existente?.id ?? crypto.randomUUID();
+  if (existente) juntar({ t: "upd", id, dados: { lembrete_em, apagado_em: null } });
+  else if (url) juntar({ t: "ins", id, dados: { id, user_id: utilizador, url, imagem: "", criado_em: agora, titulo, colecao: "", etiquetas: [], nota: "", visto: false, lembrete_em } });
+  else juntar({ t: "ins", id, dados: { id, user_id: utilizador, url: NOTA + id, imagem: "", criado_em: agora, previa_em: agora, titulo, colecao: "Agenda", etiquetas: [], nota: "", visto: true, lembrete_em } });
+  diaAg = inicio; mesAg = new Date(inicio.getFullYear(), inicio.getMonth(), 1);
+  $("d-evento").close();
+  mostrar();
+  if (f.aparelho.checked) abrirIcs({ uid: id + "-" + inicio.getTime(), titulo, url, inicio });
 };
 
 // ---------- vídeos do YouTube dentro da app ----------
