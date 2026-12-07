@@ -170,6 +170,7 @@ function mostrar() {
   $("painel").hidden = !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
   agendaRender(links);
   const visiveis = ordenar(filtrar(filtro.estado === "apagados" ? apagados : links, filtro), $("ordem").value);
+  anel(visiveis);
   const editarFoco = document.activeElement?.dataset?.editar;
   const fixos = visiveis.filter(l => l.fixo);
   $("lista").replaceChildren(...[...(fixos.length ? [["Afixados", fixos]] : []), ...(($("ordem").value === "tema") ? agrupar(visiveis.filter(l => !l.fixo)) : [[$("ordem").selectedOptions[0].text, visiveis.filter(l => !l.fixo)]])].filter(([, ls]) => ls.length).map(([t, ls]) => secao(ls.length, el("h2", { textContent: t }), el("ul", {}, ...ls.map(linha)))));
@@ -214,6 +215,44 @@ function rodar(links) {
     pista.style.setProperty("--d", m.length * 7 + "s");
     return pista;
   }));
+}
+
+// Anel 3D com as capturas (no filtro Capturas): arrasta para rodar, toca para abrir. A lista por baixo tem as mesmas, por isso fica fora do teclado.
+let angAnel = 0;
+function anel(links) {
+  const a = $("anel"), cil = a.firstChild, caps = links.filter(l => eCaptura(l.url) && assinadas.get(l.id)).slice(0, 24);
+  a.hidden = filtro.plataforma !== "Capturas" || filtro.estado === "apagados" || caps.length < 3;
+  const chave = caps.map(l => l.id).join();
+  if (a.hidden || a.dataset.chave === chave) return;
+  a.dataset.chave = chave;
+  const n = caps.length, passo = 360 / n, raio = Math.max(220, Math.round(96 / Math.tan(Math.PI / n)));
+  cil.replaceChildren(...caps.map((l, i) => {
+    const f = el("div", { className: "face" }, el("img", { src: assinadas.get(l.id), alt: "", draggable: false }));
+    f.style.transform = `rotateY(${i * passo}deg) translateZ(${raio}px)`;
+    f.dataset.i = i;
+    return f;
+  }));
+  const por = () => {
+    cil.style.transform = `translateZ(${-raio}px) rotateY(${angAnel}deg)`;
+    [...cil.children].forEach((f, i) => f.style.opacity = .15 + .85 * Math.max(0, Math.cos((i * passo + angAnel) * Math.PI / 180))); // as de trás ficam esbatidas
+  };
+  let x0, ang0, vel = 0, ultimo, arrastou;
+  a.onpointerdown = ev => { x0 = ultimo = ev.clientX; ang0 = angAnel; vel = 0; arrastou = false; a.setPointerCapture(ev.pointerId); };
+  a.onpointermove = ev => {
+    if (x0 == null) return;
+    if (Math.abs(ev.clientX - x0) > 6) arrastou = true;
+    vel = (ev.clientX - ultimo) * .3; ultimo = ev.clientX;
+    angAnel = ang0 + (ev.clientX - x0) * .3; por();
+  };
+  a.onpointercancel = () => x0 = null;
+  a.onpointerup = ev => {
+    x0 = null;
+    if (!arrastou) { const i = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".face")?.dataset.i; if (i) verCaptura(caps[i], caps[i].titulo); return; }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const inercia = () => { if (Math.abs(vel) < .05 || x0 != null) return; angAnel += vel; vel *= .93; por(); requestAnimationFrame(inercia); };
+    requestAnimationFrame(inercia);
+  };
+  por();
 }
 
 function linha(l) {
