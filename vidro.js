@@ -4,7 +4,7 @@
 
 const VS = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }";
 const FS = `precision mediump float;
-uniform vec2 res; uniform float raio, k, claro; uniform vec3 cor;
+uniform vec2 res; uniform float raio, k, claro, baixo, forca; uniform vec3 cor;
 float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return min(max(q.x, q.y), 0.) + length(max(q, 0.)) - r; }
 void main(){
   vec2 px = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y);
@@ -18,7 +18,9 @@ void main(){
   float brilho = pow(luz, 3.) * (1. - e) * .45 + fio * (.25 + .35 * luz);
   float veu = pow(1. - e, 3.) * .10;
   vec3 tom = mix(vec3(1.), cor, claro > .5 ? .35 : .55);
-  float a = clamp(brilho + veu, 0., 1.);
+  // baixo: só a borda de baixo (cabeçalho), sem véu nem moldura; forca: intensidade do conjunto
+  float m = baixo > .5 ? smoothstep(.2, 1., p.y / b.y) : 1.;
+  float a = clamp((brilho * m + (baixo > .5 ? 0. : veu)) * forca, 0., 1.);
   gl_FragColor = vec4(tom * a, a);
 }`;
 
@@ -49,7 +51,8 @@ function criar(el) {
   gl.enableVertexAttribArray(pos);
   gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  for (const nome of ["res", "raio", "k", "claro", "cor"]) U[nome] = gl.getUniformLocation(prog, nome);
+  for (const nome of ["res", "raio", "k", "claro", "cor", "baixo", "forca"]) U[nome] = gl.getUniformLocation(prog, nome);
+  const modo = el.dataset.vidro;
   el.prepend(c);
 
   const desenhar = () => {
@@ -63,6 +66,8 @@ function criar(el) {
     gl.uniform1f(U.raio, (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) * k);
     gl.uniform1f(U.k, k);
     gl.uniform1f(U.claro, claroMq.matches ? 1 : 0);
+    gl.uniform1f(U.baixo, modo === "baixo" ? 1 : 0);
+    gl.uniform1f(U.forca, modo === "leve" ? .6 : 1);
     const [R, G, B] = converterCor(getComputedStyle(document.documentElement).getPropertyValue("--destaque"));
     gl.uniform3f(U.cor, R, G, B);
     gl.clearColor(0, 0, 0, 0);
