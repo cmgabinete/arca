@@ -52,15 +52,25 @@
   <main>
     <p id="estado" role="status"></p>
     <div id="painel">
-      <section class="widget relogio" aria-label="Hora e data"><p id="hora"></p><p id="data"></p><button id="b-ecra" class="icone" title="Ecrã de relógio" aria-label="Ecrã de relógio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></section>
+      <section class="widget relogio" aria-label="Hora e data"><p id="hora"></p><p id="data"></p></section>
       <button id="b-novo-ecra" class="icone" title="Guardar link" aria-label="Guardar link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="b-sair-ecra" class="icone" title="Sair" aria-label="Sair do ecrã de relógio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <section id="tempo" class="widget" aria-label="Meteorologia" hidden>
-        <i id="t-orb" class="orb"></i>
-        <div><p><strong id="t-graus"></strong> <span id="t-desc"></span></p><p id="t-extra" class="meta"></p></div>
-        <ul id="t-dias"></ul>
+        <button id="b-ecra" class="icone" title="Ecrã de relógio" aria-label="Ecrã de relógio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <div class="t-topo"><i id="t-orb" class="orb"></i><div><strong id="t-graus"></strong><span id="t-desc"></span></div></div>
+        <div class="t-linha"><span id="t-sens"></span><span id="t-vento"></span></div>
+        <div class="t-sol"><div><strong id="t-nascer"></strong><span>Nascer do sol</span></div><div><strong id="t-por"></strong><span>Pôr do sol</span></div></div>
+        <div class="t-minmax"><span id="t-min"></span><div class="t-barra"><i id="t-agora"></i></div><span id="t-max"></span></div>
+        <p class="t-legenda">Mínima / Máxima</p>
       </section>
-      <section class="widget widget-largo" aria-label="Agenda"><p class="rotulo">Agenda · hoje e amanhã</p><ul id="agenda"></ul><p class="meta" id="agenda-vazia">Nada marcado. Usa "Lembrar-me" num link para o pôr aqui.</p></section>
+      <section class="widget cal" aria-label="Calendário">
+        <div class="cal-cab"><p id="agenda-mes"></p><div><button id="ag-ant" class="icone discreto" aria-label="Mês anterior">‹</button><button id="ag-seg" class="icone discreto" aria-label="Mês seguinte">›</button></div></div>
+        <div class="cal-sem" aria-hidden="true"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
+        <div id="agenda-dias" class="cal-dias"></div>
+        <ul id="agenda-lista"></ul>
+        <p class="meta" id="agenda-vazia" hidden></p>
+        <a id="ag-abrir" class="botao cal-abrir" href="calshow://" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Abrir Calendário</a>
+      </section>
     </div>
     <div id="roda" aria-hidden="true" hidden></div>
     <div class="ordem"><button id="b-nota" class="discreto">+ Nota</button><button id="b-capturas" class="discreto">+ Capturas</button><input id="f-capturas" type="file" accept="image/*" multiple hidden><button id="b-selecionar" class="discreto">Selecionar</button><label>Ordenar <select id="ordem"><option value="tema">Por tema</option><option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option><option value="az">De A a Z</option></select></label></div>

@@ -92,6 +92,33 @@ async function previas() {
 }
 
 // ---------- ecrã ----------
+// ---------- calendário (ecrã inicial) ----------
+let mesAg = new Date(), diaAg = new Date();
+const diaChave = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+function agendaRender(links) {
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const porDia = new Map();
+  links.filter(l => l.lembrete_em).forEach(l => { const k = diaChave(new Date(l.lembrete_em)); porDia.set(k, [...(porDia.get(k) ?? []), l]); });
+  const ano = mesAg.getFullYear(), mes = mesAg.getMonth();
+  const offset = new Date(ano, mes, 1).getDay(); // a semana começa ao domingo, como no calendário do iPhone
+  $("agenda-mes").replaceChildren(el("span", { textContent: new Date(ano, mes, 1).toLocaleString("pt-PT", { month: "long" }) }), " " + ano);
+  // 6 semanas completas: os dias do mês anterior e do seguinte aparecem apagados.
+  const celulas = Array.from({ length: 42 }, (_, i) => {
+    const d = new Date(ano, mes, i - offset + 1), k = diaChave(d);
+    const classes = ["dia", d.getMonth() !== mes && "fora", d < hoje && "passado", +d === +hoje && "hoje", porDia.has(k) && "tem", k === diaChave(diaAg) && "sel"].filter(Boolean).join(" ");
+    return el("button", { type: "button", className: classes, textContent: d.getDate(), onclick: () => { diaAg = d; if (d.getMonth() !== mes) mesAg = new Date(d.getFullYear(), d.getMonth(), 1); mostrar(); } });
+  });
+  $("agenda-dias").replaceChildren(...celulas);
+  const dia = porDia.get(diaChave(diaAg)) ?? [];
+  $("agenda-lista").replaceChildren(...dia.sort((a, b) => a.lembrete_em.localeCompare(b.lembrete_em)).map(l => el("li", {}, el("span", { className: "hora", textContent: new Date(l.lembrete_em).toLocaleString("pt-PT", { hour: "2-digit", minute: "2-digit" }) }), el("a", { href: l.url, target: "_blank", rel: "noopener noreferrer", textContent: l.titulo || fonte(l.url) }))));
+  $("agenda-vazia").textContent = dia.length ? "" : `Sem lembretes em ${diaAg.toLocaleDateString("pt-PT", { day: "numeric", month: "long" })}.`;
+  $("agenda-vazia").hidden = dia.length > 0;
+}
+// "Abrir Calendário" abre a app Calendário; só existe no iPhone e no iPad.
+$("ag-abrir").hidden = !(/iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+$("ag-ant").onclick = () => { mesAg = new Date(mesAg.getFullYear(), mesAg.getMonth() - 1, 1); mostrar(); };
+$("ag-seg").onclick = () => { mesAg = new Date(mesAg.getFullYear(), mesAg.getMonth() + 1, 1); mostrar(); };
+
 function mostrar() {
   const tudo = todos(), links = tudo.filter(l => !l.apagado_em), apagados = tudo.filter(l => l.apagado_em);
   const conta = (v, n) => v.forEach(x => n.set(x, (n.get(x) ?? 0) + 1));
@@ -130,12 +157,7 @@ function mostrar() {
   rodar(links.filter(l => !eCaptura(l.url) && !eNota(l.url)));
   assinarFaltam(links.concat(apagados));
   $("painel").hidden = !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
-  // Agenda: lembretes de hoje e de amanhã, com o link que os originou.
-  const inicioHoje = new Date(); inicioHoje.setHours(0, 0, 0, 0);
-  const fimAmanha = new Date(inicioHoje.getTime() + 2 * 864e5);
-  const agenda = links.filter(l => l.lembrete_em && new Date(l.lembrete_em) >= inicioHoje && new Date(l.lembrete_em) < fimAmanha).sort((a, b) => a.lembrete_em.localeCompare(b.lembrete_em));
-  $("agenda-vazia").hidden = agenda.length > 0;
-  $("agenda").replaceChildren(...agenda.map(l => el("li", {}, el("span", { className: "hora", textContent: new Date(l.lembrete_em).toLocaleString("pt-PT", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) }), el("a", { href: l.url, target: "_blank", rel: "noopener noreferrer", textContent: l.titulo || fonte(l.url) }))));
+  agendaRender(links);
   const visiveis = ordenar(filtrar(filtro.estado === "apagados" ? apagados : links, filtro), $("ordem").value);
   const editarFoco = document.activeElement?.dataset?.editar;
   const fixos = visiveis.filter(l => l.fixo);
@@ -390,24 +412,30 @@ function mostrarTempo({ d, nome }) {
   const c = d.current, dia = d.daily, agora = tempoDe(c.weather_code, c.is_day);
   $("t-orb").className = "orb " + agora.tipo;
   $("t-graus").textContent = graus(c.temperature_2m);
-  $("t-desc").textContent = (nome ? nome + " · " : "") + agora.texto;
-  $("t-extra").textContent = [`Máx. ${graus(dia.temperature_2m_max[0])}`, `Mín. ${graus(dia.temperature_2m_min[0])}`, `Sensação ${graus(c.apparent_temperature)}`, dia.precipitation_probability_max[0] != null && `Chuva ${dia.precipitation_probability_max[0]}%`].filter(Boolean).join(" · ");
-  $("t-dias").replaceChildren(...dia.time.slice(1, 4).map((t, i) => el("li", {},
-    el("span", { textContent: new Date(t + "T12:00").toLocaleDateString("pt-PT", { weekday: "short" }).replace(".", "") }),
-    el("i", { className: "orb " + tempoDe(dia.weather_code[i + 1]).tipo, title: tempoDe(dia.weather_code[i + 1]).texto }),
-    el("span", { textContent: `${graus(dia.temperature_2m_max[i + 1])} / ${graus(dia.temperature_2m_min[i + 1])}` }))));
+  $("t-desc").textContent = agora.texto + (nome ? " · " + nome : "");
+  $("t-sens").textContent = `Sensação ${graus(c.apparent_temperature)}`;
+  $("t-vento").textContent = c.wind_speed_10m != null ? `Vento ${Math.round(c.wind_speed_10m)} km/h` : "";
+  const hora = t => t ? t.slice(11, 16) : "–";
+  $("t-nascer").textContent = hora(dia.sunrise?.[0]);
+  $("t-por").textContent = hora(dia.sunset?.[0]);
+  const min = dia.temperature_2m_min[0], max = dia.temperature_2m_max[0];
+  $("t-min").textContent = graus(min);
+  $("t-max").textContent = graus(max);
+  // Ponto na barra = temperatura atual entre a mínima e a máxima do dia.
+  $("t-agora").style.left = Math.min(100, Math.max(0, (c.temperature_2m - min) / ((max - min) || 1) * 100)) + "%";
   $("tempo").hidden = false;
 }
 async function tempo() {
-  const guardado = JSON.parse(localStorage.getItem("arca-tempo") || "null");
+  const guardado = JSON.parse(localStorage.getItem("arca-tempo2") || "null"); // 2: já com vento e nascer/pôr do sol
   if (guardado) mostrarTempo(guardado);
   if (guardado && Date.now() - guardado.em < 30 * 60e3) return;
   try {
     const s = await sitio();
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=4`);
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=1`);
     if (!r.ok) return;
     const novo = { em: Date.now(), nome: s.nome, d: await r.json() };
-    localStorage.setItem("arca-tempo", JSON.stringify(novo));
+    localStorage.removeItem("arca-tempo");
+    localStorage.setItem("arca-tempo2", JSON.stringify(novo));
     mostrarTempo(novo);
   } catch {} // sem rede: fica o último guardado
 }
