@@ -114,6 +114,17 @@ function agendaRender(links) {
   $("agenda-vazia").textContent = dia.length ? "" : `Sem lembretes em ${diaAg.toLocaleDateString("pt-PT", { day: "numeric", month: "long" })}.`;
   $("agenda-vazia").hidden = dia.length > 0;
 }
+// ---------- tamanho dos cartões do ecrã inicial ----------
+// O browser põe width/height no style quando se arrasta o canto; ao largar, guarda-se. Só no PC (o iPhone não tem a pega).
+const cartoes = () => document.querySelectorAll("#painel > [data-cartao]");
+cartoes().forEach(w => { const t = ler("tamanhos", {})[w.dataset.cartao]; if (t) Object.assign(w.style, t); });
+addEventListener("pointerup", () => {
+  const t = {};
+  cartoes().forEach(w => { if (w.style.width || w.style.height) t[w.dataset.cartao] = { width: w.style.width, height: w.style.height }; });
+  if (JSON.stringify(t) !== JSON.stringify(ler("tamanhos", {}))) gravar("tamanhos", t);
+});
+$("b-tamanhos").onclick = () => { gravar("tamanhos", {}); cartoes().forEach(w => w.style.width = w.style.height = ""); };
+
 // "Abrir Calendário" abre a app Calendário; só existe no iPhone e no iPad.
 $("ag-abrir").hidden = !(/iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 $("ag-ant").onclick = () => { mesAg = new Date(mesAg.getFullYear(), mesAg.getMonth() - 1, 1); mostrar(); };

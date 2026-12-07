@@ -88,9 +88,12 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .ficha .corpo { padding: 0; gap: 2px; }
 .ficha .corpo strong { font-size: .9rem; -webkit-line-clamp: 1; }
 .ficha .meta { font-size: .8125rem; }
-#painel { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 540px); justify-content: start; gap: 20px; margin-bottom: 28px; } /* largura limitada: no PC não estica */
-/* Calendário numa linha própria, por baixo do relógio e do tempo, com largura limitada no PC. */
-#painel .cal { grid-column: 1 / -1; justify-self: start; width: min(100%, 420px); }
+/* Painel: cartões com tamanho próprio, que se ajusta pelo canto inferior direito (resize) e fica guardado (app.js). */
+#painel { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; margin-bottom: 28px; }
+#painel > .widget { flex: none; max-width: 100%; min-width: 220px; min-height: 120px; resize: both; overflow: auto; }
+#painel > .relogio { width: 320px; }
+#painel > #tempo { width: 540px; }
+#painel > .cal { width: 420px; }
 /* Calendário */
 .cal-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 #agenda-mes { font-size: .95rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fraco); }
@@ -307,3 +310,7 @@ h1, #hora, #t-graus { font-variation-settings: "ROND" 100; }
 .cal-novo { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 12px; min-height: 40px; border-radius: 14px; }
 .cal-novo svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
 #agenda-lista .evento { flex: 1; min-width: 0; padding: 8px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* No telemóvel e no ecrã de relógio os cartões ocupam a largura toda e não se redimensionam. */
+@media (max-width: 760px) { #painel > .widget { width: 100% !important; height: auto !important; resize: none; } }
+.ecra #painel > .widget { width: auto !important; height: auto !important; resize: none; overflow: visible; }
