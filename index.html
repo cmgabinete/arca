@@ -20,10 +20,9 @@
 <body>
 <div id="abertura" aria-hidden="true"><img src="icon-512.png" alt="" width="132" height="132"><p><span>A</span><span>r</span><span>c</span><span>a</span></p></div>
 <script>
-// Só na primeira abertura do dia. Corre antes da lista, para não piscar.
+// Em cada abertura. Corre antes da lista, para não piscar.
 (function () {
-  var a = document.getElementById("abertura"), hoje = new Date().toDateString(), chave = "arca-abertura";
-  try { if (localStorage.getItem(chave) === hoje) return a.remove(); localStorage.setItem(chave, hoje); } catch (e) {}
+  var a = document.getElementById("abertura");
   var fechar = function () { if (a.dataset.fim) return; a.dataset.fim = 1; a.classList.add("saindo"); setTimeout(function () { a.remove(); }, 350); };
   a.onclick = fechar;
   setTimeout(fechar, matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : 5000);
