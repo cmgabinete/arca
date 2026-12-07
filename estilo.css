@@ -307,10 +307,22 @@ h1, #hora, #t-graus { font-variation-settings: "ROND" 100; }
 .ecra #painel .relogio { display: block; }
 .ecra #painel .cal { display: none; }
 /* Calendário: botão para adicionar e eventos sem link */
-.cal-novo { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 12px; min-height: 40px; border-radius: 14px; }
-.cal-novo svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+#ag-novo { color: var(--marca); }
+#ag-novo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; }
 #agenda-lista .evento { flex: 1; min-width: 0; padding: 8px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* No telemóvel e no ecrã de relógio os cartões ocupam a largura toda e não se redimensionam. */
 @media (max-width: 760px) { #painel > .widget { width: 100% !important; height: auto !important; resize: none; } }
 .ecra #painel > .widget { width: auto !important; height: auto !important; resize: none; overflow: visible; }
+/* Calendário redimensionado: os dias encolhem para caber na altura escolhida, sem barra de deslocamento. */
+#painel > .cal { display: flex; flex-direction: column; min-height: 260px; }
+.cal > * { flex: none; }
+.cal > .cal-dias { flex: 1 1 auto; min-height: 0; grid-template-rows: repeat(6, minmax(16px, 1fr)); }
+#painel > .cal[style*="height"] { overflow: hidden; }
+.cal[style*="height"] .dia { height: 100%; max-height: 32px; width: auto; aspect-ratio: 1; align-self: center; font-size: .8rem; }
+.cal[style*="height"] .cal-cab { margin-bottom: 6px; }
+.cal[style*="height"] #agenda-lista, .cal[style*="height"] #agenda-vazia:not([hidden]) { margin-top: 6px; }
+.cal[style*="height"] #agenda-vazia { display: none; }
+#agenda-mes { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal[style*="height"] #agenda-mes { font-size: .82rem; }
+.cal[style*="height"] .cal-cab .icone { width: 28px; min-height: 28px; }
