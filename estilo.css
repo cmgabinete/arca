@@ -198,6 +198,7 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .inicio #lista h2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ver-todos { min-height: 36px; padding: 4px 12px; font-size: .9rem; }
 .inicio .ordem #b-selecionar, .inicio .ordem label { display: none; }
+.inicio .ordem { justify-content: flex-start; }
 #lista ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 20px; }
 #lista li { position: relative; min-width: 0; border-radius: 26px; background: var(--folha); overflow: hidden; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
 /* Anel néon a rodar: o ângulo anima e serve também de tom ao brilho. */

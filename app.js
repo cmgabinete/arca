@@ -208,7 +208,7 @@ function blocos(links) {
   const ver = (rotulo, novo) => el("button", { type: "button", className: "discreto ver-todos", textContent: rotulo + " ›",
     onclick: () => { filtro = { q: "", tema: null, plataforma: null, etiqueta: null, estado: null, ...novo }; mostrar(); scrollTo(0, 0); } });
   return [
-    ["Filmes e séries por ver", links.filter(l => eFilme(l.url) && !l.visto), ver("Ver todos", { tema: FILMES })],
+    ["Filmes e séries", links.filter(l => eFilme(l.url) && !l.visto), ver("Ver todos", { tema: FILMES })],
     ["Notas", links.filter(l => eNota(l.url) && !l.lembrete_em), ver("Ver todas", { plataforma: "Notas" })],
     ["Recentes", links.filter(l => !eNota(l.url) && !eCaptura(l.url) && !eFilme(l.url)), ver("Ver todos", { estado: "todos" })],
   ].filter(([, ls]) => ls.length).map(([t, ls, b]) => secao(Math.min(3, ls.length), el("h2", {}, el("span", { textContent: t }), b), el("ul", {}, ...ls.slice(0, 3).map(linha))));
@@ -221,7 +221,7 @@ const FILMES = "Filmes e séries";
 function anel(links) {
   const a = $("anel"), cil = a.firstChild, filmes = filtro.tema === FILMES && !filtro.plataforma;
   const itens = links.filter(l => filmes ? eFilme(l.url) && l.imagem : eCaptura(l.url) && assinadas.get(l.id)).slice(0, 24);
-  a.hidden = (!filmes && filtro.plataforma !== "Capturas") || filtro.estado === "apagados" || itens.length < 3;
+  a.hidden = (!filmes && filtro.plataforma !== "Capturas") || filtro.estado === "apagados" || itens.length < (filmes ? 1 : 3); // os filmes aparecem logo desde o primeiro
   a.classList.toggle("filmes", filmes);
   const chave = itens.map(l => l.id + l.visto).join();
   if (a.hidden || a.dataset.chave === chave) return;
