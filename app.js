@@ -170,6 +170,7 @@ function mostrar() {
   $("colecoes").replaceChildren(...[...new Set([...TEMAS, ...temas.keys()])].map(t => el("option", { value: t })));
 
   assinarFaltam(links.concat(apagados));
+  rodar(links.filter(l => !eCaptura(l.url) && !eNota(l.url) && !eFilme(l.url)));
   const inicio = !(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
   document.body.classList.toggle("inicio", inicio);
   $("painel").hidden = !inicio;
@@ -201,6 +202,27 @@ function capaDe(l, texto) {
   else if (eCaptura(l.url)) { if (assinadas.get(l.id)) capa.append(el("img", { src: assinadas.get(l.id), alt: "", loading: "lazy", onerror: inicial })); else inicial(); }
   else if (/^https:\/\//.test(l.imagem)) capa.append(el("img", { src: l.imagem, alt: "", loading: "lazy", onerror: inicial })); else inicial();
   return capa;
+}
+
+// Duas filas a rodar em sentidos opostos com os links mais recentes. A lista por baixo tem os mesmos links, por isso esta fica fora do teclado e do leitor de ecrã.
+function rodar(links) {
+  const roda = $("roda");
+  roda.hidden = links.length < 2 || !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
+  if (roda.hidden) return;
+  const base = links.slice(0, 20), chave = JSON.stringify(base.map(l => [l.url, l.titulo, l.imagem]));
+  if (roda.dataset.chave === chave) return; // igual: não recomeça a animação
+  roda.dataset.chave = chave;
+  const metade = Array.from({ length: Math.ceil(12 / base.length) }, () => base).flat();
+  roda.replaceChildren(...[metade, [...metade].reverse()].map(m => {
+    const pista = el("div", { className: "pista" }, ...[...m, ...m].map(l => {
+      const a = el("a", { className: "ficha", target: "_blank", rel: "noopener noreferrer", tabIndex: -1 }, capaDe(l, fonte(l.url)[0]?.toUpperCase() ?? ""),
+        el("span", { className: "corpo" }, el("strong", { textContent: l.titulo || fonte(l.url) }), el("span", { className: "meta", textContent: fonte(l.url) })));
+      if (/^https?:\/\//i.test(l.url)) a.href = l.url;
+      return a;
+    }));
+    pista.style.setProperty("--d", m.length * 7 + "s");
+    return pista;
+  }));
 }
 
 // Página inicial: só os 3 mais recentes de cada; "Ver todos" abre o filtro com o resto.
