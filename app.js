@@ -170,7 +170,6 @@ function mostrar() {
   $("colecoes").replaceChildren(...[...new Set([...TEMAS, ...temas.keys()])].map(t => el("option", { value: t })));
 
   assinarFaltam(links.concat(apagados));
-  rodar(links.filter(l => !eCaptura(l.url) && !eNota(l.url) && !eFilme(l.url)));
   const inicio = !(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
   document.body.classList.toggle("inicio", inicio);
   $("painel").hidden = !inicio;
@@ -204,27 +203,6 @@ function capaDe(l, texto) {
   return capa;
 }
 
-// Duas filas a rodar em sentidos opostos com os links mais recentes. A lista por baixo tem os mesmos links, por isso esta fica fora do teclado e do leitor de ecrã.
-function rodar(links) {
-  const roda = $("roda");
-  roda.hidden = links.length < 2 || !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
-  if (roda.hidden) return;
-  const base = links.slice(0, 20), chave = JSON.stringify(base.map(l => [l.url, l.titulo, l.imagem]));
-  if (roda.dataset.chave === chave) return; // igual: não recomeça a animação
-  roda.dataset.chave = chave;
-  const metade = Array.from({ length: Math.ceil(12 / base.length) }, () => base).flat();
-  roda.replaceChildren(...[metade, [...metade].reverse()].map(m => {
-    const pista = el("div", { className: "pista" }, ...[...m, ...m].map(l => {
-      const a = el("a", { className: "ficha", target: "_blank", rel: "noopener noreferrer", tabIndex: -1 }, capaDe(l, fonte(l.url)[0]?.toUpperCase() ?? ""),
-        el("span", { className: "corpo" }, el("strong", { textContent: l.titulo || fonte(l.url) }), el("span", { className: "meta", textContent: fonte(l.url) })));
-      if (/^https?:\/\//i.test(l.url)) a.href = l.url;
-      return a;
-    }));
-    pista.style.setProperty("--d", m.length * 7 + "s");
-    return pista;
-  }));
-}
-
 // Página inicial: só os 3 mais recentes de cada; "Ver todos" abre o filtro com o resto.
 function blocos(links) {
   const ver = (rotulo, novo) => el("button", { type: "button", className: "discreto ver-todos", textContent: rotulo + " ›",
@@ -233,7 +211,57 @@ function blocos(links) {
     ["Filmes e séries", links.filter(l => eFilme(l.url) && !l.visto), ver("Ver todos", { tema: FILMES })],
     ["Notas", links.filter(l => eNota(l.url) && !l.lembrete_em), ver("Ver todas", { plataforma: "Notas" })],
     ["Recentes", links.filter(l => !eNota(l.url) && !eCaptura(l.url) && !eFilme(l.url)), ver("Ver todos", { estado: "todos" })],
-  ].filter(([, ls]) => ls.length).map(([t, ls, b]) => secao(Math.min(3, ls.length), el("h2", {}, el("span", { textContent: t }), b), el("ul", {}, ...ls.slice(0, 3).map(linha))));
+  ].filter(([, ls]) => ls.length).map(([t, ls, b]) => {
+    const roda = ls.length >= 4, ul = el("ul", {}, ...ls.slice(0, roda ? 12 : 3).map(linha));
+    return secao(Math.min(3, ls.length), el("h2", {}, el("span", { textContent: t }), b), roda ? anel3d(ul, t) : ul);
+  });
+}
+
+// Início: um bloco com 4 ou mais vira um anel 3D que gira devagar. Arrastar roda; com o rato ou o foco em cima, para.
+// Só os cartões da frente ficam clicáveis e no teclado (inert nos de trás); "Ver todos" mostra a lista completa.
+const aneis = new Set(), angulos = new Map();
+let arrasto = null;
+addEventListener("pointermove", ev => {
+  if (!arrasto) return;
+  const a = arrasto, g = a.g;
+  if (Math.abs(ev.clientX - a.x0) > 6) a.moveu = g.drag = g.arrastou = true;
+  if (!a.moveu) return;
+  g.vel = (ev.clientX - a.ultimo) * .25; a.ultimo = ev.clientX;
+  g.ang = a.ang0 + (ev.clientX - a.x0) * .25; g.por();
+});
+const largar = () => { if (arrasto) arrasto.g.drag = false; arrasto = null; };
+addEventListener("pointerup", largar); addEventListener("pointercancel", largar);
+function anel3d(ul, chave) {
+  const lis = [...ul.children], n = lis.length, passo = 360 / n, raio = Math.max(260, Math.round(135 / Math.tan(Math.PI / n)));
+  const palco = el("div", { className: "palco3d" }, ul), g = { ul, ang: angulos.get(chave) ?? 0, vel: 0 };
+  ul.classList.add("anel3d");
+  lis.forEach((li, i) => li.style.transform = `rotateY(${i * passo}deg) translateZ(${raio}px)`);
+  g.por = () => {
+    angulos.set(chave, g.ang);
+    ul.style.transform = `translateZ(${-raio}px) rotateY(${g.ang}deg)`;
+    lis.forEach((li, i) => { const c = Math.cos((i * passo + g.ang) * Math.PI / 180); li.style.opacity = .15 + .85 * Math.max(0, c); li.inert = c < .7; });
+  };
+  palco.onpointerenter = () => g.sobre = true;
+  palco.onpointerleave = () => g.sobre = false;
+  palco.addEventListener("focusin", () => g.foco = true);
+  palco.addEventListener("focusout", () => g.foco = false);
+  palco.addEventListener("dragstart", ev => ev.preventDefault()); // senão o browser arrasta o link em vez de rodar
+  palco.onpointerdown = ev => { if (!ev.button) arrasto = { g, x0: ev.clientX, ultimo: ev.clientX, ang0: g.ang, moveu: false }; g.vel = 0; };
+  palco.addEventListener("click", ev => { if (g.arrastou) { ev.preventDefault(); ev.stopPropagation(); g.arrastou = false; } }, true); // um arrasto não abre o cartão
+  g.por();
+  if (!aneis.size) requestAnimationFrame(girar);
+  aneis.add(g);
+  return palco;
+}
+function girar() {
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for (const g of aneis) {
+    if (!g.ul.isConnected) { aneis.delete(g); continue; } // a lista foi refeita
+    if (g.drag) continue;
+    if (Math.abs(g.vel) > .05) { g.ang += g.vel; g.vel *= .93; g.por(); }
+    else if (!g.sobre && !g.foco && !quieto && !document.hidden) { g.ang -= .05; g.por(); }
+  }
+  if (aneis.size) requestAnimationFrame(girar);
 }
 
 // Anel 3D com as capturas (filtro Capturas) ou com as capas dos filmes (tema Filmes e séries): arrasta para rodar, toca para abrir.

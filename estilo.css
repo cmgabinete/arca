@@ -201,18 +201,11 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .inicio .ordem { justify-content: flex-start; }
 #lista ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 20px; }
 #lista li { position: relative; min-width: 0; border-radius: 26px; background: var(--folha); overflow: hidden; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
-#roda { display: grid; gap: 12px; margin-bottom: 32px; padding-block: 6px; overflow-x: clip; -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }
-.pista { display: flex; gap: 12px; width: max-content; animation: roda var(--d) linear infinite; }
-.pista:nth-child(2) { animation-direction: reverse; }
-#roda:hover .pista { animation-play-state: paused; }
-@keyframes roda { to { transform: translateX(calc(-50% - 6px)); } }
-.ficha { display: flex; align-items: center; gap: 12px; width: 240px; padding: 10px 14px 10px 10px; border-radius: 20px; background: var(--folha); box-shadow: inset 0 0 0 1px var(--aro); color: inherit; text-decoration: none; transition: transform .2s var(--ease); }
-.ficha:hover { transform: translateY(-4px); }
-.ficha .capa { flex: none; width: 44px; aspect-ratio: 1; border-radius: 12px; }
-.ficha .capa span { place-self: center; padding: 0; font-size: 1.1rem; }
-.ficha .corpo { padding: 0; gap: 2px; }
-.ficha .corpo strong { font-size: .9rem; -webkit-line-clamp: 1; }
-.ficha .meta { font-size: .8125rem; }
+/* Início: blocos com 4 ou mais em anel 3D a girar (app.js, anel3d). O cartão da frente fica com o tamanho normal. */
+.palco3d { perspective: 1200px; overflow: hidden; padding-block: 12px 20px; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.palco3d:active { cursor: grabbing; }
+.inicio #lista ul.anel3d { display: block; position: relative; height: 240px; margin: 0; padding: 0; overflow: visible; transform-style: preserve-3d; }
+.inicio #lista .anel3d li { position: absolute; top: 0; left: calc(50% - 115px); width: 230px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 /* Anel néon a rodar: o ângulo anima e serve também de tom ao brilho. */
 @property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes neon { to { --ang: 360deg; } }
@@ -325,7 +318,7 @@ dd code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: .85rem; }
   .par { grid-template-columns: 1fr; }
   #f-link .botoes { bottom: -24px; margin: 0 -20px -24px; padding: 14px 20px calc(20px + env(safe-area-inset-bottom)); }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } .pista, #lista li, .pesquisa input { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } #lista li, .pesquisa input { animation: none !important; } }
 /* Depois dos "font:" de cima, que repõem esta opção: pontos redondos na letra Doto. */
 h1, #hora, #t-graus { font-variation-settings: "ROND" 100; }
 .ecra #t-desc { font-size: 1.4rem; }
