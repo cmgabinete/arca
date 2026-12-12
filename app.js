@@ -213,9 +213,9 @@ function blocos(links) {
     ["Recentes", links.filter(l => !eNota(l.url) && !eCaptura(l.url) && !eFilme(l.url)), ver("Ver todos", { estado: "todos" })],
   ].filter(([, ls]) => ls.length).map(([t, ls, b]) => {
     const roda = ls.length >= 2, top = ls.slice(0, 12);
-    const faces = roda ? Array.from({ length: Math.ceil(6 / top.length) }, () => top).flat() : top; // com poucos, repete-os para o anel ficar cheio
+    const faces = roda ? Array.from({ length: 12 }, (_, i) => top[i % top.length]) : top; // sempre 12 (repetidos se forem poucos): os anéis ficam iguais e giram em sintonia
     const ul = el("ul", {}, ...faces.map(linha));
-    return secao(Math.min(3, ls.length), el("h2", {}, el("span", { textContent: t }), b), roda ? anel3d(ul, t) : ul);
+    return secao(roda ? 3 : Math.min(3, ls.length), el("h2", {}, el("span", { textContent: t }), b), roda ? anel3d(ul, t) : ul);
   });
 }
 
