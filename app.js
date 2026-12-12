@@ -15,6 +15,7 @@ const gravar = (k, v) => localStorage.setItem("arca:" + k, JSON.stringify(v));
 const assinadas = new Map(); // capturas: id → endereço da imagem ("" = não existe)
 let aAssinar = false;
 let aSolta = false; // o formulário está a tratar uma nota solta (sem link)
+let aVer = null, saiu = 0; // depois de ver: link aberto e hora a que se saiu da app
 let selecao = null; // null = fora do modo de seleção; Set de ids quando está ligado
 let utilizador = null, filtro = { q: "", tema: null, plataforma: null, etiqueta: null, estado: null }, aEditar = null, semPrevia = false;
 const todos = () => aplicar(ler("links", []), ler("fila", []));
@@ -156,7 +157,8 @@ function mostrar() {
   const grupo = (nome, itens) => itens.length ? [el("h2", { className: "grupo", textContent: nome }), ...itens] : [];
   const foco = document.activeElement?.closest?.("#nav button")?.firstChild.textContent;
   $("nav").replaceChildren(
-    item("Todos", {}),
+    item("Início", {}),
+    item("Todos", { estado: "todos" }),
     item("Por ver", { estado: "porVer" }),
     item("Acrescentados hoje", { estado: "hoje" }),
     ...(links.some(l => l.morto) ? [item("Já não abrem", { estado: "morto" })] : []),
@@ -167,17 +169,19 @@ function mostrar() {
   if (foco) [...$("nav").querySelectorAll("button")].find(b => b.firstChild.textContent === foco)?.focus();
   $("colecoes").replaceChildren(...[...new Set([...TEMAS, ...temas.keys()])].map(t => el("option", { value: t })));
 
-  rodar(links.filter(l => !eCaptura(l.url) && !eNota(l.url)));
   assinarFaltam(links.concat(apagados));
-  $("painel").hidden = !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
+  const inicio = !(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
+  document.body.classList.toggle("inicio", inicio);
+  $("painel").hidden = !inicio;
   agendaRender(links);
   const visiveis = ordenar(filtrar(filtro.estado === "apagados" ? apagados : links, filtro), $("ordem").value);
   anel(visiveis);
   const editarFoco = document.activeElement?.dataset?.editar;
   const fixos = visiveis.filter(l => l.fixo);
-  $("lista").replaceChildren(...[...(fixos.length ? [["Afixados", fixos]] : []), ...(($("ordem").value === "tema") ? agrupar(visiveis.filter(l => !l.fixo)) : [[$("ordem").selectedOptions[0].text, visiveis.filter(l => !l.fixo)]])].filter(([, ls]) => ls.length).map(([t, ls]) => secao(ls.length, el("h2", { textContent: t }), el("ul", {}, ...ls.map(linha)))));
+  if (inicio) $("lista").replaceChildren(...blocos(links));
+  else $("lista").replaceChildren(...[...(fixos.length ? [["Afixados", fixos]] : []), ...(($("ordem").value === "tema") ? agrupar(visiveis.filter(l => !l.fixo)) : [[$("ordem").selectedOptions[0].text, visiveis.filter(l => !l.fixo)]])].filter(([, ls]) => ls.length).map(([t, ls]) => secao(ls.length, el("h2", { textContent: t }), el("ul", {}, ...ls.map(linha)))));
   if (editarFoco) document.querySelector(`[data-editar="${editarFoco}"]`)?.focus();
-  $("vazio").hidden = visiveis.length > 0;
+  $("vazio").hidden = inicio ? links.length > 0 : visiveis.length > 0;
   barra();
   $("vazio").textContent = filtro.estado === "apagados" ? "Não há nada nos Apagados." : links.length ? "Nada encontrado com esta pesquisa." : "Ainda não há links. Cola o primeiro na barra de cima, ou abre as Definições para ligar o iPhone.";
 }
@@ -199,25 +203,15 @@ function capaDe(l, texto) {
   return capa;
 }
 
-// Duas filas a rodar em sentidos opostos com os links mais recentes. A lista por baixo tem os mesmos links, por isso esta fica fora do teclado e do leitor de ecrã.
-function rodar(links) {
-  const roda = $("roda");
-  roda.hidden = links.length < 2 || !!(filtro.q || filtro.tema || filtro.plataforma || filtro.etiqueta || filtro.estado);
-  if (roda.hidden) return;
-  const base = links.slice(0, 20), chave = JSON.stringify(base.map(l => [l.url, l.titulo, l.imagem]));
-  if (roda.dataset.chave === chave) return; // igual: não recomeça a animação
-  roda.dataset.chave = chave;
-  const metade = Array.from({ length: Math.ceil(12 / base.length) }, () => base).flat();
-  roda.replaceChildren(...[metade, [...metade].reverse()].map(m => {
-    const pista = el("div", { className: "pista" }, ...[...m, ...m].map(l => {
-      const a = el("a", { className: "ficha", target: "_blank", rel: "noopener noreferrer", tabIndex: -1 }, capaDe(l, fonte(l.url)[0]?.toUpperCase() ?? ""),
-        el("span", { className: "corpo" }, el("strong", { textContent: l.titulo || fonte(l.url) }), el("span", { className: "meta", textContent: fonte(l.url) })));
-      if (/^https?:\/\//i.test(l.url)) a.href = l.url;
-      return a;
-    }));
-    pista.style.setProperty("--d", m.length * 7 + "s");
-    return pista;
-  }));
+// Página inicial: só os 3 mais recentes de cada; "Ver todos" abre o filtro com o resto.
+function blocos(links) {
+  const ver = (rotulo, novo) => el("button", { type: "button", className: "discreto ver-todos", textContent: rotulo + " ›",
+    onclick: () => { filtro = { q: "", tema: null, plataforma: null, etiqueta: null, estado: null, ...novo }; mostrar(); scrollTo(0, 0); } });
+  return [
+    ["Filmes e séries por ver", links.filter(l => eFilme(l.url) && !l.visto), ver("Ver todos", { tema: FILMES })],
+    ["Notas", links.filter(l => eNota(l.url) && !l.lembrete_em), ver("Ver todas", { plataforma: "Notas" })],
+    ["Recentes", links.filter(l => !eNota(l.url) && !eCaptura(l.url) && !eFilme(l.url)), ver("Ver todos", { estado: "todos" })],
+  ].filter(([, ls]) => ls.length).map(([t, ls, b]) => secao(Math.min(3, ls.length), el("h2", {}, el("span", { textContent: t }), b), el("ul", {}, ...ls.slice(0, 3).map(linha))));
 }
 
 // Anel 3D com as capturas (filtro Capturas) ou com as capas dos filmes (tema Filmes e séries): arrasta para rodar, toca para abrir.
@@ -289,7 +283,8 @@ let procura = 0;
 async function procurarFilmes() {
   const q = $("f-filme").elements.q.value.trim(), meu = ++procura;
   $("erro-filme").textContent = "";
-  if (!q) return $("filmes-res").replaceChildren();
+  $("filmes-listas").hidden = !!q;
+  if (!q) { $("filmes-res").replaceChildren(); return mostrarListas(); }
   if (!bd || !navigator.onLine) return $("erro-filme").textContent = "Precisa de internet.";
   const { data, error } = await bd.functions.invoke("tmdb", { body: { q } });
   if (meu !== procura) return; // já se escreveu outra coisa
@@ -299,24 +294,56 @@ async function procurarFilmes() {
     el("span", {}, el("strong", { textContent: r.titulo }), el("span", { className: "meta", textContent: [r.tipo === "tv" ? "Série" : "Filme", r.ano].filter(Boolean).join(" · ") }))))));
   if (!data.length) $("erro-filme").textContent = "Não encontrei nada com esse nome.";
 }
-async function escolherFilme(r) {
+// Sem nada escrito: filas de capas (em destaque, no cinema, plataformas). Ficam em memória até fechar a app.
+let listasFilmes = null, guardouFilme = false;
+const chaveFilme = (tipo, id) => tipo + "/" + id;
+async function mostrarListas() {
+  const caixa = $("filmes-listas");
+  if (!listasFilmes) {
+    caixa.replaceChildren(el("p", { className: "meta", textContent: "A carregar sugestões…" }));
+    const { data, error } = bd && navigator.onLine ? await bd.functions.invoke("tmdb", { body: { listas: true } }) : { error: true };
+    if (error || !data?.length) return caixa.replaceChildren(el("p", { className: "meta", textContent: "Não deu para carregar as sugestões. Escreve o nome em cima." }));
+    listasFilmes = data;
+  }
+  const guardados = new Set(todos().filter(l => eFilme(l.url) && !l.apagado_em).map(l => { const f = filmeDe(l.url); return chaveFilme(f.tipo, f.id); }));
+  caixa.replaceChildren(...listasFilmes.map(g => el("section", { className: "fila-filmes" }, el("h3", { textContent: g.nome }),
+    el("div", { className: "capas" }, ...g.itens.map(r => {
+      const b = el("button", { type: "button", onclick: () => escolherFilme(r, b) },
+        r.capa ? el("img", { src: r.capa.replace("/w500/", "/w185/"), alt: "", loading: "lazy" }) : el("span", { className: "sem-capa" }),
+        el("span", { className: "nome", textContent: r.titulo }));
+      b.setAttribute("aria-label", `${r.titulo}, ${r.tipo === "tv" ? "série" : "filme"}${r.ano ? " de " + r.ano : ""}`);
+      b.classList.toggle("ja", guardados.has(chaveFilme(r.tipo, r.id)));
+      return b;
+    })))));
+}
+// botao = veio das filas: a janela fica aberta para escolher mais.
+async function escolherFilme(r, botao = null) {
   const base = `${FILME}${r.tipo}/${r.id}?`, existe = todos().find(l => l.url.startsWith(base) && !l.apagado_em);
   if (existe) return $("erro-filme").textContent = `"${existe.titulo}" já está na Arca.`;
+  if (botao?.disabled) return;
+  if (botao) botao.disabled = true;
   $("erro-filme").textContent = "A buscar o trailer e onde ver…";
   const { data: d, error } = await bd.functions.invoke("tmdb", { body: { tipo: r.tipo, id: r.id } });
+  if (botao) botao.disabled = false;
   if (error) return $("erro-filme").textContent = "Não deu para buscar os detalhes. Tenta outra vez.";
   const id = crypto.randomUUID(), agora = new Date().toISOString();
   const nota = [d.onde.length ? "Onde ver: " + d.onde.join(", ") : "", d.resumo].filter(Boolean).join("\n\n");
   juntar({ t: "ins", id, dados: { id, user_id: utilizador, url: filmeUrl({ tipo: r.tipo, id: r.id, ano: d.ano || r.ano, trailer: d.trailer }), titulo: (d.titulo || r.titulo).slice(0, 300),
     imagem: d.capa || r.capa, nota: nota.slice(0, 10000), colecao: FILMES, etiquetas: [], visto: false, criado_em: agora, previa_em: agora } });
+  guardouFilme = true;
+  if (botao) { botao.classList.add("ja"); $("erro-filme").textContent = `"${d.titulo || r.titulo}" guardado.`; return; }
   $("d-filme").close();
-  filtro = { q: "", tema: FILMES, plataforma: null, etiqueta: null, estado: null }; $("q").value = "";
-  mostrar();
 }
+$("d-filme").onclose = () => {
+  if (!guardouFilme) return;
+  guardouFilme = false;
+  filtro = { q: "", tema: FILMES, plataforma: null, etiqueta: null, estado: null }; $("q").value = ""; // mostrar o que se acabou de guardar
+  mostrar();
+};
 let esperaFilme;
 $("f-filme").onsubmit = ev => { ev.preventDefault(); clearTimeout(esperaFilme); procurarFilmes(); };
 $("f-filme").elements.q.oninput = () => { clearTimeout(esperaFilme); esperaFilme = setTimeout(procurarFilmes, 400); };
-$("b-filme").onclick = () => { $("f-filme").reset(); $("filmes-res").replaceChildren(); $("erro-filme").textContent = ""; $("d-filme").showModal(); };
+$("b-filme").onclick = () => { $("f-filme").reset(); $("d-filme").showModal(); procurarFilmes(); };
 
 function linha(l) {
   const nome = l.titulo || l.url.replace(/^https?:\/\/(www\.)?/, "");
@@ -335,6 +362,7 @@ function linha(l) {
     if (eFilme(l.url) && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) { ev.preventDefault(); return verFilme(l); } // ver o trailer não é ver o filme
     if (!l.visto) setTimeout(() => juntar({ t: "upd", id: l.id, dados: { visto: true } })); // depois do clique, para não refazer a lista a meio
     if (eCaptura(l.url)) { ev.preventDefault(); return verCaptura(l, nome); }
+    aVer = l.id; // ao voltar, pergunta se fica ou vai para os Apagados
     const yt = youtubeId(l.url);
     if (yt && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) { ev.preventDefault(); verVideo(yt, l.url, nome); }
   };
@@ -658,7 +686,25 @@ function verVideo(id, url, nome) {
   $("v-abrir").href = url;
   $("d-video").showModal();
 }
-$("d-video").onclose = () => $("video").replaceChildren(); // para o som ao fechar
+$("d-video").onclose = () => { $("video").replaceChildren(); depoisDeVer(); }; // para o som ao fechar
+
+// ---------- depois de ver: guardar ou apagar ----------
+// Ao voltar à Arca (outra app, outro separador) ou ao fechar o vídeo. Apagar = Apagados, recuperável durante 30 dias.
+function depoisDeVer() {
+  if (!aVer || document.querySelector("dialog[open]")) return; // com outra janela aberta, espera
+  const l = todos().find(x => x.id === aVer);
+  aVer = null;
+  if (!l || l.apagado_em) return;
+  $("depois-nome").textContent = l.titulo || fonte(l.url);
+  $("depois-guardar").onclick = () => $("d-depois").close();
+  $("depois-apagar").onclick = () => {
+    juntar({ t: "upd", id: l.id, dados: { apagado_em: new Date().toISOString(), fixo: false } });
+    $("estado").textContent = "Foi para os Apagados. Podes recuperá-lo durante 30 dias.";
+    $("d-depois").close();
+  };
+  $("d-depois").showModal();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) saiu = Date.now(); else if (Date.now() - saiu > 3000) depoisDeVer(); }); // 3 s: não pergunta por um toque engano
 
 // ---------- vista compacta ----------
 const vista = c => { document.body.classList.toggle("compacto", c); $("b-vista").setAttribute("aria-pressed", c); gravar("compacto", c); };
