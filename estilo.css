@@ -70,6 +70,15 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .filtro { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 10px; background: none; box-shadow: none; text-align: left; font-weight: 500; color: var(--fraco); }
 .filtro span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filtro[aria-current], .filtro[aria-current]:hover { background: var(--marca); color: var(--sobre); font-weight: 600; }
+/* Menu: ao passar o rato, o item acende na cor de destaque, desliza um pouco e cresce-lhe uma barrinha à esquerda. */
+.filtro { position: relative; transition: background-color .15s var(--ease), color .15s var(--ease), transform .2s var(--ease); }
+.filtro::before { content: ""; position: absolute; left: 6px; top: 50%; width: 3px; height: 0; border-radius: 3px; background: var(--marca); transform: translateY(-50%); transition: height .2s var(--ease); }
+.filtro[aria-current]::before { display: none; }
+@media (hover: hover) {
+  .filtro:hover { color: var(--texto); background: color-mix(in srgb, var(--marca) 16%, transparent); transform: translateX(4px); }
+  .filtro:hover::before { height: 55%; }
+  .filtro:hover .n { color: var(--marca); }
+}
 .grupo { flex: none; padding: 0 18px; margin: 18px 0 4px; font-size: .95rem; font-weight: 700; }
 .n { font-variant-numeric: tabular-nums; font-weight: 400; font-size: .875rem; }
 #app main { padding: 24px 28px 48px 24px; min-width: 0; }
@@ -201,7 +210,7 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 .inicio .ordem { justify-content: flex-start; }
 #lista ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 20px; }
 #lista li { position: relative; min-width: 0; border-radius: 26px; background: var(--folha); overflow: hidden; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
-/* Início: blocos com 4 ou mais em anel 3D a girar (app.js, anel3d). O cartão da frente fica com o tamanho normal. */
+/* Início: blocos com 2 ou mais em anel 3D a girar (app.js, anel3d). O cartão da frente fica com o tamanho normal. */
 .palco3d { perspective: 1200px; overflow: hidden; padding-block: 12px 20px; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 .palco3d:active { cursor: grabbing; }
 .inicio #lista ul.anel3d { display: block; position: relative; height: 240px; margin: 0; padding: 0; overflow: visible; transform-style: preserve-3d; }

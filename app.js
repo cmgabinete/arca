@@ -212,12 +212,14 @@ function blocos(links) {
     ["Notas", links.filter(l => eNota(l.url) && !l.lembrete_em), ver("Ver todas", { plataforma: "Notas" })],
     ["Recentes", links.filter(l => !eNota(l.url) && !eCaptura(l.url) && !eFilme(l.url)), ver("Ver todos", { estado: "todos" })],
   ].filter(([, ls]) => ls.length).map(([t, ls, b]) => {
-    const roda = ls.length >= 4, ul = el("ul", {}, ...ls.slice(0, roda ? 12 : 3).map(linha));
+    const roda = ls.length >= 2, top = ls.slice(0, 12);
+    const faces = roda ? Array.from({ length: Math.ceil(6 / top.length) }, () => top).flat() : top; // com poucos, repete-os para o anel ficar cheio
+    const ul = el("ul", {}, ...faces.map(linha));
     return secao(Math.min(3, ls.length), el("h2", {}, el("span", { textContent: t }), b), roda ? anel3d(ul, t) : ul);
   });
 }
 
-// Início: um bloco com 4 ou mais vira um anel 3D que gira devagar. Arrastar roda; com o rato ou o foco em cima, para.
+// Início: um bloco com 2 ou mais vira um anel 3D que gira devagar. Arrastar roda; com o rato ou o foco em cima, para.
 // Só os cartões da frente ficam clicáveis e no teclado (inert nos de trás); "Ver todos" mostra a lista completa.
 const aneis = new Set(), angulos = new Map();
 let arrasto = null;
@@ -253,13 +255,15 @@ function anel3d(ul, chave) {
   aneis.add(g);
   return palco;
 }
-function girar() {
-  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let antes = 0;
+function girar(t) {
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches, dt = Math.min(50, t - antes || 16); // em ms; o teto evita saltos ao voltar à app
+  antes = t;
   for (const g of aneis) {
     if (!g.ul.isConnected) { aneis.delete(g); continue; } // a lista foi refeita
     if (g.drag) continue;
     if (Math.abs(g.vel) > .05) { g.ang += g.vel; g.vel *= .93; g.por(); }
-    else if (!g.sobre && !g.foco && !quieto && !document.hidden) { g.ang -= .05; g.por(); }
+    else if (!g.sobre && !g.foco && !quieto && !document.hidden) { g.ang -= dt * .008; g.por(); } // 8° por segundo
   }
   if (aneis.size) requestAnimationFrame(girar);
 }
