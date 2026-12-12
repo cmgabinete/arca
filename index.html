@@ -75,7 +75,7 @@
     </div>
     <div id="roda" aria-hidden="true" hidden></div>
     <div id="anel" aria-hidden="true" hidden><div class="anel-cil"></div></div>
-    <div class="ordem"><button id="b-nota" class="discreto">+ Nota</button><button id="b-capturas" class="discreto">+ Capturas</button><input id="f-capturas" type="file" accept="image/*" multiple hidden><button id="b-selecionar" class="discreto">Selecionar</button><label>Ordenar <select id="ordem"><option value="tema">Por tema</option><option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option><option value="az">De A a Z</option></select></label></div>
+    <div class="ordem"><button id="b-nota" class="discreto">+ Nota</button><button id="b-capturas" class="discreto">+ Capturas</button><button id="b-filme" class="discreto">+ Filme ou série</button><input id="f-capturas" type="file" accept="image/*" multiple hidden><button id="b-selecionar" class="discreto">Selecionar</button><label>Ordenar <select id="ordem"><option value="tema">Por tema</option><option value="recentes">Mais recentes</option><option value="antigos">Mais antigos</option><option value="az">De A a Z</option></select></label></div>
     <div id="lista"></div>
     <p id="vazio" hidden></p>
     <div id="barra" data-vidro="leve" role="toolbar" aria-label="Ações nos links selecionados" hidden>
@@ -86,6 +86,16 @@
   </main>
 </div>
 
+<dialog id="d-filme" aria-labelledby="t-filme">
+  <form id="f-filme">
+    <h2 id="t-filme">Filme ou série</h2>
+    <label>Nome <input name="q" type="search" maxlength="100" required autocomplete="off" placeholder="Por exemplo, Duna"></label>
+    <p class="erro" id="erro-filme" role="alert"></p>
+    <ul id="filmes-res" class="filmes-res" aria-label="Resultados"></ul>
+    <p class="meta tmdb">Dados e capas do TMDB; onde ver, da JustWatch. Esta app usa a API do TMDB, mas não é aprovada nem certificada pelo TMDB.</p>
+    <div class="botoes"><button type="button" class="discreto" data-fechar>Fechar</button><button class="principal">Procurar</button></div>
+  </form>
+</dialog>
 <dialog id="d-captura" aria-label="Captura de ecrã">
   <img id="cap-img" alt="">
   <div class="botoes"><a id="cap-abrir" class="botao discreto" target="_blank" rel="noopener noreferrer">Abrir em tamanho real</a><button class="principal" data-fechar>Fechar</button></div>

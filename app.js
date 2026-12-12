@@ -1,5 +1,5 @@
 import "./vidro.js";
-import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics, youtubeId, ordenar, eCaptura, CAPTURA, NOTA, eNota, tituloDaNota, deHoje } from "./logica.js";
+import { extrairUrl, lerEtiquetas, fonte, plataforma, tema, TEMAS, compararTemas, agrupar, aplicar, filtrar, tempoDe, prepararImportacao, ics, youtubeId, ordenar, eCaptura, CAPTURA, NOTA, eNota, tituloDaNota, deHoje, FILME, eFilme, filmeUrl, filmeDe } from "./logica.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
@@ -162,7 +162,7 @@ function mostrar() {
     ...(links.some(l => l.morto) ? [item("Já não abrem", { estado: "morto" })] : []),
     ...(apagados.length ? [item("Apagados", { estado: "apagados" })] : []),
     ...grupo("Temas", [...temas.keys()].sort((a, b) => compararTemas(a, b)).map(t => item(t, { tema: t }))),
-    ...grupo("Plataformas", ordem(plats).filter(([p]) => p !== "Notas").map(([p]) => item(p, { plataforma: p }))),
+    ...grupo("Plataformas", ordem(plats).filter(([p]) => p !== "Notas" && p !== "Filmes e séries").map(([p]) => item(p, { plataforma: p }))),
     ...grupo("Etiquetas", ordem(ets).map(([e]) => item("#" + e, { etiqueta: e }))));
   if (foco) [...$("nav").querySelectorAll("button")].find(b => b.firstChild.textContent === foco)?.focus();
   $("colecoes").replaceChildren(...[...new Set([...TEMAS, ...temas.keys()])].map(t => el("option", { value: t })));
@@ -220,17 +220,21 @@ function rodar(links) {
   }));
 }
 
-// Anel 3D com as capturas (no filtro Capturas): arrasta para rodar, toca para abrir. A lista por baixo tem as mesmas, por isso fica fora do teclado.
+// Anel 3D com as capturas (filtro Capturas) ou com as capas dos filmes (tema Filmes e séries): arrasta para rodar, toca para abrir.
+// A lista por baixo tem os mesmos, por isso fica fora do teclado.
 let angAnel = 0;
+const FILMES = "Filmes e séries";
 function anel(links) {
-  const a = $("anel"), cil = a.firstChild, caps = links.filter(l => eCaptura(l.url) && assinadas.get(l.id)).slice(0, 24);
-  a.hidden = filtro.plataforma !== "Capturas" || filtro.estado === "apagados" || caps.length < 3;
-  const chave = caps.map(l => l.id).join();
+  const a = $("anel"), cil = a.firstChild, filmes = filtro.tema === FILMES && !filtro.plataforma;
+  const itens = links.filter(l => filmes ? eFilme(l.url) && l.imagem : eCaptura(l.url) && assinadas.get(l.id)).slice(0, 24);
+  a.hidden = (!filmes && filtro.plataforma !== "Capturas") || filtro.estado === "apagados" || itens.length < 3;
+  a.classList.toggle("filmes", filmes);
+  const chave = itens.map(l => l.id + l.visto).join();
   if (a.hidden || a.dataset.chave === chave) return;
   a.dataset.chave = chave;
-  const n = caps.length, passo = 360 / n, raio = Math.max(220, Math.round(96 / Math.tan(Math.PI / n)));
-  cil.replaceChildren(...caps.map((l, i) => {
-    const f = el("div", { className: "face" }, el("img", { src: assinadas.get(l.id), alt: "", draggable: false }));
+  const n = itens.length, passo = 360 / n, raio = Math.max(220, Math.round((filmes ? 110 : 96) / Math.tan(Math.PI / n)));
+  cil.replaceChildren(...itens.map((l, i) => {
+    const f = filmes ? faceFilme(l) : el("div", { className: "face" }, el("img", { src: assinadas.get(l.id), alt: "", draggable: false }));
     f.style.transform = `rotateY(${i * passo}deg) translateZ(${raio}px)`;
     f.dataset.i = i;
     return f;
@@ -250,7 +254,12 @@ function anel(links) {
   a.onpointercancel = () => x0 = null;
   a.onpointerup = ev => {
     x0 = null;
-    if (!arrastou) { const i = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".face")?.dataset.i; if (i) verCaptura(caps[i], caps[i].titulo); return; }
+    if (!arrastou) {
+      const alvo = document.elementFromPoint(ev.clientX, ev.clientY), l = itens[alvo?.closest(".face")?.dataset.i];
+      if (!l) return;
+      if (!filmes) return verCaptura(l, l.titulo);
+      return alvo.closest(".ja-vi") ? juntar({ t: "upd", id: l.id, dados: { visto: !l.visto } }) : verFilme(l);
+    }
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const inercia = () => { if (Math.abs(vel) < .05 || x0 != null) return; angAnel += vel; vel *= .93; por(); requestAnimationFrame(inercia); };
     requestAnimationFrame(inercia);
@@ -258,20 +267,72 @@ function anel(links) {
   por();
 }
 
+// ---------- filmes e séries (TMDB, pela função "tmdb" do Supabase) ----------
+const subtitulo = l => { const f = filmeDe(l.url); return [f.tipo === "tv" ? "Série" : "Filme", f.ano].filter(Boolean).join(" · "); };
+function faceFilme(l) {
+  const trailer = !!filmeDe(l.url).trailer;
+  const f = el("div", { className: "face filme" }, el("img", { src: l.imagem, alt: "", draggable: false }),
+    el("span", { className: "rotulo" }, el("strong", { textContent: l.titulo }), el("span", { className: "sub", textContent: subtitulo(l) }),
+      el("span", { className: "acoes" }, el("button", { type: "button", className: "trailer", tabIndex: -1, textContent: trailer ? "▶ Trailer" : "Ver no TMDB" }),
+        el("button", { type: "button", className: "ja-vi", tabIndex: -1, textContent: l.visto ? "✓ Já vi" : "Já vi" }))));
+  f.classList.toggle("visto", !!l.visto);
+  return f;
+}
+const paginaTmdb = l => { const f = filmeDe(l.url); return `https://www.themoviedb.org/${f.tipo}/${f.id}`; };
+function verFilme(l) {
+  const t = filmeDe(l.url).trailer;
+  if (t) verVideo(t, "https://www.youtube.com/watch?v=" + t, l.titulo);
+  else open(paginaTmdb(l), "_blank", "noopener");
+}
+
+let procura = 0;
+async function procurarFilmes() {
+  const q = $("f-filme").elements.q.value.trim(), meu = ++procura;
+  $("erro-filme").textContent = "";
+  if (!q) return $("filmes-res").replaceChildren();
+  if (!bd || !navigator.onLine) return $("erro-filme").textContent = "Precisa de internet.";
+  const { data, error } = await bd.functions.invoke("tmdb", { body: { q } });
+  if (meu !== procura) return; // já se escreveu outra coisa
+  if (error) return $("erro-filme").textContent = "Não deu para procurar. Confirma a chave do TMDB na função tmdb.";
+  $("filmes-res").replaceChildren(...data.map(r => el("li", {}, el("button", { type: "button", onclick: () => escolherFilme(r) },
+    r.capa ? el("img", { src: r.capa.replace("/w500/", "/w92/"), alt: "", loading: "lazy" }) : el("span", { className: "sem-capa" }),
+    el("span", {}, el("strong", { textContent: r.titulo }), el("span", { className: "meta", textContent: [r.tipo === "tv" ? "Série" : "Filme", r.ano].filter(Boolean).join(" · ") }))))));
+  if (!data.length) $("erro-filme").textContent = "Não encontrei nada com esse nome.";
+}
+async function escolherFilme(r) {
+  const base = `${FILME}${r.tipo}/${r.id}?`, existe = todos().find(l => l.url.startsWith(base) && !l.apagado_em);
+  if (existe) return $("erro-filme").textContent = `"${existe.titulo}" já está na Arca.`;
+  $("erro-filme").textContent = "A buscar o trailer e onde ver…";
+  const { data: d, error } = await bd.functions.invoke("tmdb", { body: { tipo: r.tipo, id: r.id } });
+  if (error) return $("erro-filme").textContent = "Não deu para buscar os detalhes. Tenta outra vez.";
+  const id = crypto.randomUUID(), agora = new Date().toISOString();
+  const nota = [d.onde.length ? "Onde ver: " + d.onde.join(", ") : "", d.resumo].filter(Boolean).join("\n\n");
+  juntar({ t: "ins", id, dados: { id, user_id: utilizador, url: filmeUrl({ tipo: r.tipo, id: r.id, ano: d.ano || r.ano, trailer: d.trailer }), titulo: (d.titulo || r.titulo).slice(0, 300),
+    imagem: d.capa || r.capa, nota: nota.slice(0, 10000), colecao: FILMES, etiquetas: [], visto: false, criado_em: agora, previa_em: agora } });
+  $("d-filme").close();
+  filtro = { q: "", tema: FILMES, plataforma: null, etiqueta: null, estado: null }; $("q").value = "";
+  mostrar();
+}
+let esperaFilme;
+$("f-filme").onsubmit = ev => { ev.preventDefault(); clearTimeout(esperaFilme); procurarFilmes(); };
+$("f-filme").elements.q.oninput = () => { clearTimeout(esperaFilme); esperaFilme = setTimeout(procurarFilmes, 400); };
+$("b-filme").onclick = () => { $("f-filme").reset(); $("filmes-res").replaceChildren(); $("erro-filme").textContent = ""; $("d-filme").showModal(); };
+
 function linha(l) {
   const nome = l.titulo || l.url.replace(/^https?:\/\/(www\.)?/, "");
   const capa = capaDe(l, fonte(l.url));
   const dia = new Date(l.criado_em);
   const data = dia.toLocaleDateString("pt-PT", { day: "numeric", month: "long", ...(dia.getFullYear() !== new Date().getFullYear() && { year: "numeric" }) });
-  const extra = [fonte(l.url), data, ...l.etiquetas.map(e => "#" + e)].filter(Boolean).join(" · ");
+  const extra = [eFilme(l.url) ? subtitulo(l) : fonte(l.url), data, ...l.etiquetas.map(e => "#" + e)].filter(Boolean).join(" · ");
   const corpo = el("span", { className: "corpo" }, el("strong", { textContent: nome }), el("span", { className: "meta", textContent: extra }));
   if (l.nota && !eNota(l.url)) corpo.append(el("span", { className: "nota", textContent: l.nota }));
   if (l.morto) corpo.prepend(el("span", { className: "aviso", textContent: "Já não abre" }));
   const abrir = el("a", { target: "_blank", rel: "noopener noreferrer", className: "abrir" }, capa, corpo);
-  if (/^https?:\/\//i.test(l.url)) abrir.href = eCaptura(l.url) || eNota(l.url) ? "#" : l.url;
+  if (/^https?:\/\//i.test(l.url)) abrir.href = eFilme(l.url) ? paginaTmdb(l) : eCaptura(l.url) || eNota(l.url) ? "#" : l.url;
   abrir.onclick = ev => {
     if (selecao) { ev.preventDefault(); selecao.has(l.id) ? selecao.delete(l.id) : selecao.add(l.id); ev.currentTarget.closest("li").classList.toggle("sel", selecao.has(l.id)); return barra(); }
     if (eNota(l.url)) { ev.preventDefault(); return abrirLink(l); }
+    if (eFilme(l.url) && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) { ev.preventDefault(); return verFilme(l); } // ver o trailer não é ver o filme
     if (!l.visto) setTimeout(() => juntar({ t: "upd", id: l.id, dados: { visto: true } })); // depois do clique, para não refazer a lista a meio
     if (eCaptura(l.url)) { ev.preventDefault(); return verCaptura(l, nome); }
     const yt = youtubeId(l.url);

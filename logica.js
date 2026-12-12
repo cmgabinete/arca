@@ -3,7 +3,7 @@ export const extrairUrl = texto => {
 };
 export const lerEtiquetas = texto => [...new Set(texto.split(",").map(e => e.trim().replace(/^#/, "").toLowerCase()).filter(Boolean))];
 
-const REDES = { "instagram.com": "Instagram", "facebook.com": "Facebook", "fb.watch": "Facebook", "youtube.com": "YouTube", "youtu.be": "YouTube", "x.com": "X", "twitter.com": "X", "captura.arca": "Capturas", "nota.arca": "Notas" };
+const REDES = { "instagram.com": "Instagram", "facebook.com": "Facebook", "fb.watch": "Facebook", "youtube.com": "YouTube", "youtu.be": "YouTube", "x.com": "X", "twitter.com": "X", "captura.arca": "Capturas", "nota.arca": "Notas", "filme.arca": "Filmes e séries" };
 export const fonte = url => {
   try { const h = new URL(url).hostname.replace(/^(www|m|mobile)\./, ""); return REDES[h] ?? h; } catch { return ""; }
 };
@@ -137,3 +137,12 @@ export const eCaptura = url => url.startsWith(CAPTURA);
 export const NOTA = "https://nota.arca/";
 export const eNota = url => url.startsWith(NOTA);
 export const tituloDaNota = (titulo, nota) => titulo || nota.split("\n").find(l => l.trim())?.trim().slice(0, 120) || "Nota";
+
+// Filmes e séries: o mesmo truque. Endereço = FILME + tipo/id do TMDB, com o ano e o trailer (YouTube) no fim; a capa é o endereço da imagem do TMDB.
+export const FILME = "https://filme.arca/";
+export const eFilme = url => url.startsWith(FILME);
+export const filmeUrl = ({ tipo, id, ano = "", trailer = "" }) => `${FILME}${tipo}/${id}?` + new URLSearchParams({ ano, t: trailer });
+export const filmeDe = url => {
+  const u = new URL(url), [, tipo, id] = u.pathname.split("/"), t = u.searchParams.get("t") ?? "";
+  return { tipo, id, ano: u.searchParams.get("ano") ?? "", trailer: /^[A-Za-z0-9_-]{11}$/.test(t) ? t : "", base: `${FILME}${tipo}/${id}?` };
+};
