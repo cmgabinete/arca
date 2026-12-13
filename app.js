@@ -328,10 +328,30 @@ function faceFilme(l) {
   return f;
 }
 const paginaTmdb = l => { const f = filmeDe(l.url); return `https://www.themoviedb.org/${f.tipo}/${f.id}`; };
-function verFilme(l) {
-  const t = filmeDe(l.url).trailer;
-  if (t) verVideo(t, "https://www.youtube.com/watch?v=" + t, l.titulo);
-  else open(paginaTmdb(l), "_blank", "noopener");
+// Abre o trailer e vai buscar outra vez onde ver (as plataformas mudam; o que ficou na nota pode estar velho).
+async function verFilme(l) {
+  const f = filmeDe(l.url);
+  verVideo(f.trailer, "https://www.youtube.com/watch?v=" + f.trailer, l.titulo);
+  const onde = $("v-onde"), st = $("v-stremio");
+  st.href = "https://web.stremio.com/#/search?search=" + encodeURIComponent(l.titulo); st.hidden = false; // sem o código do IMDb, procura pelo nome
+  onde.hidden = false; onde.textContent = "A ver onde está disponível…";
+  const { data: d, error } = bd && navigator.onLine ? await bd.functions.invoke("tmdb", { body: { tipo: f.tipo, id: Number(f.id) } }) : { error: true };
+  if (!$("d-video").open) return;
+  if (error || !d) return onde.textContent = "Sem internet para ver onde está disponível.";
+  if (/^tt\d+$/.test(d.imdb ?? "")) st.href = f.tipo === "tv" ? `https://web.stremio.com/#/detail/series/${d.imdb}` : `https://web.stremio.com/#/detail/movie/${d.imdb}/${d.imdb}`;
+  onde.textContent = textoOnde(d);
+  const linha = d.onde.length ? "Onde ver: " + d.onde.join(", ") : "", antiga = (l.nota ?? "").match(/^Onde ver: .*$/m)?.[0] ?? "";
+  if (linha && linha !== antiga) { // a nota fica certa para a próxima vez
+    const nota = antiga ? l.nota.replace(antiga, linha) : [linha, l.nota].filter(Boolean).join("\n\n");
+    juntar({ t: "upd", id: l.id, dados: { nota: nota.slice(0, 10000) } });
+  }
+}
+function textoOnde(d) {
+  if (d.onde.length) return "Onde ver em Portugal: " + d.onde.join(", ") + ".";
+  const quando = d.estreia ? new Date(d.estreia + "T12:00") : null;
+  if (quando > new Date()) return `Estreia a ${quando.toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" })}. Ainda não está em nenhuma plataforma.`;
+  if (d.alugar?.length) return "Não está em nenhuma subscrição em Portugal. Para alugar ou comprar: " + d.alugar.join(", ") + ".";
+  return "Ainda não está em nenhuma plataforma em Portugal (pode estar só no cinema).";
 }
 
 let procura = 0;
@@ -735,6 +755,9 @@ $("f-evento").onsubmit = ev => {
 
 // ---------- vídeos do YouTube dentro da app ----------
 function verVideo(id, url, nome) {
+  $("v-onde").hidden = $("v-stremio").hidden = true; // só os filmes os mostram
+  $("v-abrir").hidden = $("video").hidden = !id; // filme sem trailer: só o onde ver
+  if (!id) return $("d-video").showModal();
   $("video").replaceChildren(el("iframe", { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`, title: nome,
     allow: "autoplay; encrypted-media; picture-in-picture; fullscreen", allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin" })); // sem referrer, o YouTube recusa o vídeo
   $("video").classList.toggle("vertical", new URL(url).pathname.startsWith("/shorts/"));

@@ -261,6 +261,7 @@ nav { margin: 24px 0 24px 20px; padding: 12px; border-radius: 28px; background: 
 #video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 18px; background: #000; }
 #video.vertical iframe { width: auto; height: min(75dvh, 760px); aspect-ratio: 9 / 16; margin: 0 auto; }
 #d-video .botoes { margin-top: 10px; }
+#v-onde { margin: 12px 4px 0; font-size: 15px; color: var(--texto); }
 #v-abrir, #cap-abrir { cursor: pointer; }
 #d-captura { width: min(1100px, calc(100vw - 32px)); padding: 12px; }
 #cap-img { display: block; max-width: 100%; max-height: 78dvh; margin: 0 auto; border-radius: 14px; }
